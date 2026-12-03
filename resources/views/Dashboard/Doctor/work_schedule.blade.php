@@ -3,459 +3,175 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Work Schedule | Doctor Dashboard</title>
+    <title>Doctor Working Schedule | CarePlus</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <link rel="stylesheet" href="{{ asset('assets/style/doctor/main_doctor.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/style/dashboard/aside.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/style/dashboard/theme_dashboard.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/style/dashboard/list_page.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/style/dashboard/doctor_schedules.css') }}">
 </head>
-<body class="admin-dashboard doctor-dashboard schedule-dashboard">
+<body>
     @php
-      $carbon = \Illuminate\Support\Carbon::class;
-      $now = now();
-      $todayStart = $now->copy()->startOfDay();
-
-      $doctor = auth('web')->user();
-      $fullName = trim(($doctor->first_name ?? '') . ' ' . ($doctor->last_name ?? ''));
-      $doctorName = ($doctor->name ?? '') !== '' ? trim($doctor->name) : ($fullName !== '' ? $fullName : 'Doctor');
-      $doctorImage = ($doctor && $doctor->image)
-        ? asset('storage/' . ltrim(str_replace('/storage/', '', $doctor->image), '/'))
-        : asset('assets/images/top-doctor2.jpg');
-
-      $selectedDate = old('work_date') ?: $now->format('Y-m-d');
-      $calendarDate = $carbon::parse($selectedDate);
-      $monthStart = $calendarDate->copy()->startOfMonth();
-      $monthEnd = $calendarDate->copy()->endOfMonth();
-      $calendarStart = $monthStart->copy()->startOfWeek($carbon::SUNDAY);
-      $calendarEnd = $monthEnd->copy()->endOfWeek($carbon::SATURDAY);
-
-      $scheduledDates = $schedules->getCollection()
-        ->pluck('work_date')
-        ->filter()
-        ->map(fn ($date) => (string) $date)
-        ->unique()
-        ->values()
-        ->all();
-
-      $availableSlotsCount = $schedules->count() * 8;
-      $hasBreakConfigured = (bool) (old('break_start') || old('break_end'));
+        $doctor = $doctor ?? auth('web')->user();
+        $fullName = trim(($doctor->first_name ?? '') . ' ' . ($doctor->last_name ?? ''));
+        $doctorName = ($doctor->name ?? '') !== '' ? trim($doctor->name) : ($fullName !== '' ? $fullName : 'Doctor');
+        $doctorImage = ($doctor && $doctor->image)
+            ? asset('storage/' . ltrim(str_replace('/storage/', '', $doctor->image), '/'))
+            : asset('assets/images/top-doctor2.jpg');
+        $scheduleStorageKey = 'careplus-doctor-work-schedule-' . ($doctor ? (string) $doctor->getKey() : 'guest');
     @endphp
 
-    <div class="container">
-        <aside class="aside">
-            <div class="title-head">
-                <i class="fa-solid fa-heart-pulse"></i>
-                <div class="title">
-                    <span>CarePlus</span>
-                    <span>Doctor Panel</span>
-                </div>
-            </div>
+    <div class="cp-schedule-dashboard" data-storage-key="{{ $scheduleStorageKey }}">
+        <div class="cp-layout">
+            <aside class="cp-sidebar">
+                <a class="cp-brand" href="{{ route('main_doctor') }}">
+                    <span class="cp-brand__mark"><i class="fa-solid fa-heart-pulse"></i></span>
+                    <span><strong>CarePlus</strong><small>Doctor Panel</small></span>
+                </a>
 
-            <div class="aside-head">
-                <div class="upper-head">
-                    <a href="{{ route('main_doctor') }}" class="active">
-                        <i class="fa-solid fa-house"></i>
-                        Dashboard
-                    </a>
-                    <a href="{{ route('appointment_doctor') }}">
-                        <i class="fa-solid fa-users"></i>
-                        Appointments
-                    </a>
-                    <a href="{{ route('patient_doctor') }}">
-                        <i class="fa-solid fa-calendar"></i>
-                        Patients
-                    </a>
-                    <a href="{{ route('doctor_schedules.index') }}">
-                        <i class="fa-regular fa-calendar"></i>
-                        Work Schedule
-                    </a>
-                    <a href="prescription_doctor.html">
-                        <i class="fa-solid fa-file-prescription"></i>
-                        Prescriptions
-                    </a>
-                    <a href="history_doctor.html">
-                        <i class="fa-solid fa-file-medical"></i>
-                        History
-                    </a>
-                    <a href="settings.html">
-                        <i class="fa-regular fa-clipboard"></i>
-                        Reports
-                    </a>
+                <div class="cp-profile">
+                    <img src="{{ $doctorImage }}" alt="{{ $doctorName }}">
+                    <strong>{{ $doctorName }}</strong>
+                    <span>Doctor</span>
                 </div>
 
-                <div class="under-head">
-                    <div class="avatar-user">
-                        <div class="avatar-user-photo">
-                            <img src="{{ $doctorImage }}" alt="{{ $doctorName }}">
-                        </div>
-                        <p>{{ $doctorName }}</p>
-                    </div>
+                <nav class="cp-nav" aria-label="Doctor navigation">
+                    <a href="{{ route('main_doctor') }}"><i class="fa-solid fa-house"></i>Dashboard</a>
+                    <a href="{{ route('appointment_doctor') }}"><i class="fa-solid fa-calendar-check"></i>Appointments</a>
+                    <a href="{{ route('patient_doctor') }}"><i class="fa-solid fa-users"></i>Patients</a>
+                    <a class="is-active" href="{{ route('doctor_schedules.index') }}" aria-current="page"><i class="fa-regular fa-calendar"></i>Work Schedule</a>
+                    <a href="prescription_doctor.html"><i class="fa-solid fa-file-prescription"></i>Prescriptions</a>
+                    <a href="history_doctor.html"><i class="fa-solid fa-file-medical"></i>Patient History</a>
+                    <a href="settings.html"><i class="fa-solid fa-gear"></i>Settings</a>
+                </nav>
 
-                    <a href="http://">
-                        <i class="fa-regular fa-circle-question"></i>
-                        Support
-                    </a>
-
+                <div class="cp-sidebar__footer">
+                    <a class="cp-logout" href="mailto:support@careplus.example"><i class="fa-regular fa-circle-question"></i>Need Help?</a>
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
-                        <button type="submit" class="logout-btn">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                            Log Out
-                        </button>
+                        <button class="cp-logout" type="submit"><i class="fa-solid fa-right-from-bracket"></i>Log Out</button>
                     </form>
                 </div>
-            </div>
-        </aside>
+            </aside>
 
-        <main class="main schedule-page">
-            <header class="header">
-                <div class="search-box">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" placeholder="Search" aria-label="Search dashboard">
-                </div>
+            <main class="cp-main">
+                <header class="cp-topbar">
+                    <div class="cp-topbar__identity"><i class="fa-solid fa-user-doctor"></i>{{ $doctorName }}</div>
+                </header>
 
-                <div class="right-header">
-                    <button class="header-action" type="button" aria-label="Documents" title="Documents">
-                        <i class="fa-regular fa-copy"></i>
-                    </button>
-                    <button class="header-action" type="button" aria-label="Settings" title="Settings">
-                        <i class="fa-solid fa-gear"></i>
-                    </button>
-                    <div class="mode-icon">
-                        <i id="theme-toggle" class="fa-regular fa-moon"></i>
-                    </div>
-                    <div class="notification">
-                        <i class="fa-solid fa-bell"></i>
-                        <span class="dot"></span>
-                    </div>
-                    <div class="profile">
-                        <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
-                        <div class="info-name">
-                            <h4>{{ $doctorName }}</h4>
-                        </div>
-                    </div>
-                </div>
-            </header>
-
-            <section class="schedule-page__content schedule-dashboard-v2">
-                @if (session('success'))
-                    <div class="schedule-alert schedule-alert--success" role="status">
-                        <i class="fa-solid fa-circle-check"></i>
-                        <span>{{ session('success') }}</span>
-                    </div>
-                @endif
-
-                @if ($errors->any())
-                    <div class="schedule-alert schedule-alert--error" role="alert">
-                        <i class="fa-solid fa-circle-exclamation"></i>
-                        <div>
-                            @foreach ($errors->all() as $error)
-                                <p>{{ $error }}</p>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
-
-                <div class="schedule-v2-heading">
-                    <div class="schedule-v2-heading__title">
-                        <span><i class="fa-regular fa-calendar"></i></span>
-                        <div>
-                            <h1>My Schedule</h1>
-                            <p>Manage your working hours and appointment slots</p>
-                        </div>
-                    </div>
-                    <a class="schedule-button schedule-button--quiet" href="#schedule-calendar">
-                        <i class="fa-regular fa-calendar"></i>View Calendar
-                    </a>
-                </div>
-
-                <div class="schedule-stats">
-                    <div class="schedule-stat">
-                        <span class="schedule-stat__icon schedule-stat__icon--blue"><i class="fa-regular fa-calendar-days"></i></span>
-                        <div>
-                            <p>Today's Appointments</p>
-                            <strong>{{ $todayAppointments }}</strong>
-                        </div>
-                    </div>
-                    <div class="schedule-stat">
-                        <span class="schedule-stat__icon schedule-stat__icon--green"><i class="fa-solid fa-user-clock"></i></span>
-                        <div>
-                            <p>Available Slots</p>
-                            <strong>{{ $availableSlotsCount }}</strong>
-                        </div>
-                    </div>
-                    <div class="schedule-stat">
-                        <span class="schedule-stat__icon schedule-stat__icon--purple"><i class="fa-regular fa-clock"></i></span>
-                        <div>
-                            <p>This Week</p>
-                            <strong>{{ $thisWeekSchedules }}</strong>
-                        </div>
-                    </div>
-                    <div class="schedule-stat">
-                        <span class="schedule-stat__icon schedule-stat__icon--teal"><i class="fa-solid fa-circle-check"></i></span>
-                        <div>
-                            <p>Schedule Status</p>
-                            <strong class="schedule-stat__status">Published</strong>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="schedule-workspace">
-                    <div class="schedule-card schedule-calendar-card" id="schedule-calendar">
-                        <div class="schedule-card__heading">
-                            <span class="schedule-card__icon"><i class="fa-regular fa-calendar"></i></span>
-                            <div><h2>Select Date</h2></div>
-                        </div>
-
-                        <div class="schedule-calendar">
-                            <div class="schedule-calendar__month">
-                                <button type="button" id="calendar-prev" aria-label="Previous month">
-                                    <i class="fa-solid fa-chevron-left"></i>
-                                </button>
-                                <strong id="calendar-month">{{ $monthStart->format('F Y') }}</strong>
-                                <button type="button" id="calendar-next" aria-label="Next month">
-                                    <i class="fa-solid fa-chevron-right"></i>
-                                </button>
-                            </div>
-
-                            <div class="schedule-calendar__weekdays">
-                                @foreach (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $weekday)
-                                    <span>{{ $weekday }}</span>
-                                @endforeach
-                            </div>
-
-                            <div
-                                class="schedule-calendar__days"
-                                id="calendar-days"
-                                data-selected="{{ $selectedDate }}"
-                                data-scheduled="{{ implode(',', $scheduledDates) }}"
-                            >
-                                @for ($day = $calendarStart->copy(); $day->lte($calendarEnd); $day->addDay())
-                                    @php
-                                        $dayValue = $day->format('Y-m-d');
-                                        $dayClasses = collect([
-                                            $day->month !== $calendarDate->month ? 'is-outside' : null,
-                                            $dayValue === $selectedDate ? 'is-selected' : null,
-                                            in_array($dayValue, $scheduledDates, true) ? 'is-scheduled' : null,
-                                        ])->filter()->implode(' ');
-                                    @endphp
-                                    <button
-                                        type="button"
-                                        class="{{ $dayClasses }}"
-                                        data-date="{{ $dayValue }}"
-                                        @disabled($day->lt($todayStart))
-                                    >
-                                        {{ $day->format('j') }}
-                                    </button>
-                                @endfor
-                            </div>
-
-                            <div class="schedule-calendar__legend">
-                                <span><i class="is-scheduled-dot"></i>Your Schedule</span>
-                                <span><i class="is-empty-dot"></i>No Schedule</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="schedule-card schedule-settings-card">
-                        <div class="schedule-card__heading schedule-settings-heading">
-                            <span class="schedule-card__icon"><i class="fa-solid fa-gear"></i></span>
+                <div class="cp-content">
+                    <section class="cp-heading" aria-labelledby="schedule-title">
+                        <div class="cp-heading__title">
+                            <span class="cp-heading__icon"><i class="fa-regular fa-calendar-days"></i></span>
                             <div>
-                                <h2>Schedule Settings</h2>
-                                <p>Set your availability and appointment preferences</p>
+                                <h1 id="schedule-title">Doctor Working Schedule</h1>
+                                <p>Assign shifts to multiple days quickly and easily.</p>
                             </div>
-                            <span class="schedule-settings-heading__status"><i class="fa-solid fa-check"></i> Status: Published</span>
                         </div>
+                    </section>
 
-                        <form action="{{ route('doctor_schedules.store') }}" method="POST" class="schedule-settings-form">
-                            @csrf
-                            <input type="hidden" name="work_date" id="selected-work-date" value="{{ $selectedDate }}">
-                            <input type="hidden" id="work-date-display" value="{{ $selectedDate }}">
+                    <p class="cp-storage-note">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>Schedule changes are saved in this browser for this doctor. They are not written to the hospital database or shared with other devices.</span>
+                    </p>
 
-                            <div class="schedule-stepper">
-                                <div class="schedule-step is-active">
-                                    <span>1</span>
-                                    <div><strong>Set Availability</strong><small>Choose working days and hours</small></div>
-                                </div>
-                                <div class="schedule-step">
-                                    <span>2</span>
-                                    <div><strong>Review Schedule</strong><small>Check your schedule</small></div>
-                                </div>
-                                <div class="schedule-step">
-                                    <span>3</span>
-                                    <div><strong>Submit</strong><small>Confirm and publish</small></div>
-                                </div>
+                    <section class="cp-stats" aria-label="Schedule summary">
+                        <article class="cp-stat cp-stat--work">
+                            <span class="cp-stat__icon"><i class="fa-solid fa-briefcase"></i></span>
+                            <div><p>Working Days</p><strong id="working-count">0</strong></div>
+                        </article>
+                        <article class="cp-stat cp-stat--off">
+                            <span class="cp-stat__icon"><i class="fa-regular fa-clock"></i></span>
+                            <div><p>Day Off</p><strong id="dayoff-count">0</strong></div>
+                        </article>
+                        <article class="cp-stat cp-stat--none">
+                            <span class="cp-stat__icon"><i class="fa-solid fa-user-group"></i></span>
+                            <div><p>Unassigned Days</p><strong id="unassigned-count">0</strong></div>
+                        </article>
+                    </section>
+
+                    <div class="cp-workspace">
+                        <section class="cp-panel" aria-labelledby="generate-title">
+                            <div class="cp-panel__heading">
+                                <span class="cp-step">STEP 1</span>
+                                <div><h2 id="generate-title">Generate Schedule Days</h2><p>Choose your schedule period and day range.</p></div>
                             </div>
 
-                            <div class="schedule-settings-form__grid">
-                                <div class="schedule-settings-section schedule-working-days">
-                                    <h3><i class="fa-solid fa-calendar-week"></i> Working Days</h3>
-                                    <div class="schedule-day-buttons">
-                                        @foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $day)
-                                            @php $isDefaultWorkDay = in_array($day, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], true); @endphp
-                                            <button
-                                                type="button"
-                                                class="schedule-day {{ $isDefaultWorkDay ? 'is-active' : '' }}"
-                                                data-day="{{ $day }}"
-                                            >
-                                                {{ $day }}
-                                            </button>
-                                        @endforeach
-                                    </div>
-
-                                    <div class="schedule-break-row">
-                                        <h3><i class="fa-solid fa-mug-hot"></i> Break Time</h3>
-                                        <label class="schedule-toggle" aria-label="Enable break time">
-                                            <input type="checkbox" id="break-toggle" @checked($hasBreakConfigured)>
-                                            <span></span>
-                                        </label>
-                                    </div>
-
-                                    <div class="schedule-break-fields">
-                                        <label class="schedule-field">
-                                            <span>Start</span>
-                                            <input type="time" name="break_start" value="{{ old('break_start', '12:00') }}">
-                                        </label>
-                                        <label class="schedule-field">
-                                            <span>End</span>
-                                            <input type="time" name="break_end" value="{{ old('break_end', '13:00') }}">
-                                        </label>
-                                    </div>
+                            <fieldset style="border:0;padding:0;margin:0">
+                                <legend style="color:#294164;font-size:11px;font-weight:700">Schedule Period</legend>
+                                <div class="cp-period-options">
+                                    <label class="cp-radio"><input type="radio" name="schedule-period" value="7">7 Days</label>
+                                    <label class="cp-radio"><input type="radio" name="schedule-period" value="30">30 Days</label>
+                                    <label class="cp-radio"><input type="radio" name="schedule-period" value="custom">Custom</label>
                                 </div>
+                            </fieldset>
 
-                                <div class="schedule-settings-section schedule-working-hours">
-                                    <h3><i class="fa-regular fa-clock"></i> Working Hours</h3>
-                                    <div class="schedule-time-grid">
-                                        <label class="schedule-field">
-                                            <span>Start Time</span>
-                                            <input type="time" name="start_time" value="{{ old('start_time', '09:00') }}" required>
-                                        </label>
-                                        <label class="schedule-field">
-                                            <span>End Time</span>
-                                            <input type="time" name="end_time" value="{{ old('end_time', '17:00') }}" required>
-                                        </label>
-                                    </div>
-
-                                    <h3 class="schedule-duration-title"><i class="fa-solid fa-hourglass-half"></i> Appointment Duration</h3>
-                                    <label class="schedule-field schedule-duration-field">
-                                        <select name="duration_minutes" required>
-                                            @foreach ([15, 30, 45, 60] as $duration)
-                                                <option value="{{ $duration }}" @selected((string) old('duration_minutes', 30) === (string) $duration)>
-                                                    {{ $duration }} minutes
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    </label>
-                                    <p class="schedule-duration-help">Available slots will be generated automatically.</p>
+                            <div class="cp-range">
+                                <div class="cp-field">
+                                    <label for="from-day">From Day</label>
+                                    <input id="from-day" type="number" min="1" max="31" value="1" inputmode="numeric">
+                                </div>
+                                <div class="cp-field">
+                                    <label for="to-day">To Day</label>
+                                    <input id="to-day" type="number" min="1" max="31" value="7" inputmode="numeric">
                                 </div>
                             </div>
+                            <button class="cp-button cp-button--primary cp-generate" id="generate-days" type="button"><i class="fa-regular fa-calendar-plus"></i>Generate Days</button>
+                            <div class="cp-feedback" id="schedule-feedback" data-kind="info" role="status" aria-live="polite">Select a period and generate days to get started.</div>
+                        </section>
 
-                            <div class="schedule-form__footer">
-                                <p><i class="fa-solid fa-circle-info"></i> Schedule changes are published immediately.</p>
-                                <div class="schedule-form__actions">
-                                    <button type="reset" class="schedule-button schedule-button--quiet">Reset</button>
-                                    <button type="submit" class="schedule-button schedule-button--primary">
-                                        <i class="fa-solid fa-floppy-disk"></i>Save Schedule
-                                    </button>
-                                </div>
+                        <section class="cp-panel" aria-labelledby="assign-title">
+                            <div class="cp-panel__heading">
+                                <span class="cp-step">STEP 2</span>
+                                <div><h2 id="assign-title">Assign Shift to Multiple Days</h2><p>Select a shift, then click any day to assign it. Click again to remove that same shift.</p></div>
                             </div>
-                        </form>
+
+                            <div class="cp-shifts" role="group" aria-label="Shift types">
+                                <button class="cp-shift cp-shift--morning" type="button" data-shift="morning" aria-pressed="true"><span class="cp-shift__icon">☀️</span><strong>Morning</strong><small>08:00 AM – 12:00 PM</small></button>
+                                <button class="cp-shift cp-shift--afternoon" type="button" data-shift="afternoon" aria-pressed="false"><span class="cp-shift__icon">🌤️</span><strong>Afternoon</strong><small>01:00 PM – 05:00 PM</small></button>
+                                <button class="cp-shift cp-shift--evening" type="button" data-shift="evening" aria-pressed="false"><span class="cp-shift__icon">🌇</span><strong>Evening</strong><small>05:00 PM – 10:00 PM</small></button>
+                                <button class="cp-shift cp-shift--fullday" type="button" data-shift="fullday" aria-pressed="false"><span class="cp-shift__icon">▦</span><strong>Full Day</strong><small>07:00 AM – 05:00 PM</small></button>
+                                <button class="cp-shift cp-shift--night" type="button" data-shift="night" aria-pressed="false"><span class="cp-shift__icon">🌙</span><strong>Night</strong><small>07:00 PM – 05:00 AM</small></button>
+                                <button class="cp-shift cp-shift--dayoff" type="button" data-shift="dayoff" aria-pressed="false"><span class="cp-shift__icon">⊘</span><strong>Day Off</strong><small>No working time</small></button>
+                            </div>
+                            <div class="cp-days" id="day-cards" aria-label="Generated schedule days"></div>
+                            <div class="cp-feedback" id="assignment-feedback" data-kind="info" aria-live="polite">Choose a shift, then click a day card to assign it.</div>
+                        </section>
                     </div>
-                </div>
 
-                <div class="schedule-bottom-grid">
-                    <div class="schedule-card schedule-overview-card">
-                        <div class="schedule-card__heading schedule-overview-heading">
-                            <span class="schedule-card__icon"><i class="fa-regular fa-calendar"></i></span>
-                            <div><h2>Your Schedule Overview</h2></div>
-                            <div class="schedule-overview-tabs">
-                                <button type="button" class="is-active">This Week</button>
-                                <button type="button">This Month</button>
-                                <button type="button">Custom <i class="fa-regular fa-calendar"></i></button>
+                    <section class="cp-panel cp-list-panel" aria-labelledby="list-title">
+                        <div class="cp-list-toolbar">
+                            <div class="cp-list-toolbar__title"><i class="fa-solid fa-list"></i><h2 id="list-title">Schedule List</h2></div>
+                            <div class="cp-list-toolbar__actions">
+                                <span class="cp-count" id="visible-count">0 Days</span>
+                                <label class="cp-search" aria-label="Search days"><i class="fa-solid fa-magnifying-glass"></i><input id="schedule-search" type="search" placeholder="Search Day 1 or 1-7"></label>
+                                <button class="cp-button cp-button--quiet cp-toggle-view" id="reset-search" type="button">Reset Search</button>
                             </div>
                         </div>
-
-                        <div class="schedule-table-wrap">
-                            <table class="schedule-table">
-                                <thead>
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Working Hours</th>
-                                        <th>Break Time</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse ($schedules as $schedule)
-                                        @php
-                                            $breakLabel = ($schedule->break_start && $schedule->break_end)
-                                                ? $schedule->break_start . ' - ' . $schedule->break_end
-                                                : 'None';
-                                        @endphp
-                                        <tr>
-                                            <td><strong>{{ $carbon::parse($schedule->work_date)->format('D, M j, Y') }}</strong></td>
-                                            <td>{{ $schedule->start_time }} - {{ $schedule->end_time }}</td>
-                                            <td>{{ $breakLabel }}</td>
-                                            <td><span class="schedule-status schedule-status--approved">Published</span></td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="4">
-                                                <div class="schedule-empty">
-                                                    <strong>No schedules yet</strong>
-                                                    <p>Create your first published schedule.</p>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
+                        <div class="cp-table-wrap">
+                            <table class="cp-table">
+                                <thead><tr><th>Day</th><th>Shift</th><th>Working Time</th><th>Status</th><th>Action</th></tr></thead>
+                                <tbody id="schedule-rows"></tbody>
                             </table>
                         </div>
-
-                        <div class="schedule-pagination">{{ $schedules->links() }}</div>
-                    </div>
-
-                    <div class="schedule-card schedule-appointments-card">
-                        <div class="schedule-card__heading">
-                            <span class="schedule-card__icon schedule-card__icon--list"><i class="fa-solid fa-calendar-check"></i></span>
-                            <div><h2>Upcoming Appointments</h2></div>
-                            <a href="{{ route('appointment_doctor') }}">View All <i class="fa-solid fa-arrow-right"></i></a>
+                        <div class="cp-list-footer">
+                            <small id="list-caption">Generate days to see your schedule.</small>
+                            <div class="cp-row-actions">
+                                <button class="cp-button cp-button--quiet cp-toggle-view" id="show-first-five" type="button">Show First 5</button>
+                                <button class="cp-button cp-button--quiet cp-toggle-view" id="show-all" type="button">Show All</button>
+                            </div>
                         </div>
+                    </section>
 
-                        <div class="schedule-upcoming">
-                            @forelse ($appointments as $appointment)
-                                @php
-                                    $appointmentDate = $appointment->appointment_date
-                                        ? $carbon::parse($appointment->appointment_date)
-                                        : null;
-                                    $patientName = $appointment->patient?->full_name ?: 'Patient';
-                                @endphp
-                                <div class="schedule-upcoming__item">
-                                    <span class="schedule-upcoming__avatar">{{ strtoupper(substr($patientName, 0, 1)) }}</span>
-                                    <div class="schedule-upcoming__info">
-                                        <strong>{{ $patientName }}</strong>
-                                        <span>{{ $appointment->purpose ?: 'Consultation' }}</span>
-                                    </div>
-                                    <span class="schedule-upcoming__time">
-                                        <i class="fa-regular fa-clock"></i>{{ $appointmentDate ? $appointmentDate->format('h:i A') : 'Time not set' }}
-                                    </span>
-                                </div>
-                            @empty
-                                <div class="schedule-empty">
-                                    <strong>No upcoming appointments</strong>
-                                </div>
-                            @endforelse
+                    <div class="cp-list-footer" style="margin-top:14px">
+                        <small id="save-status" role="status" aria-live="polite">No browser save yet.</small>
+                        <div class="cp-row-actions">
+                            <button class="cp-button cp-button--quiet" id="reset-schedule" type="button"><i class="fa-solid fa-rotate-left"></i>Reset</button>
+                            <button class="cp-button cp-button--primary" id="save-schedule" type="button"><i class="fa-solid fa-floppy-disk"></i>Save Schedule</button>
                         </div>
                     </div>
                 </div>
-            </section>
-        </main>
+            </main>
+        </div>
     </div>
 
-    <script src="{{ asset('assets/script/dark_mode.js') }}" type="module"></script>
-    <script src="{{ asset('assets/script/dropdown_dashboard.js') }}"></script>
     <script src="{{ asset('assets/script/doctor/schedule.js') }}"></script>
 </body>
 </html>

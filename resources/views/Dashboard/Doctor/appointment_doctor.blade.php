@@ -63,43 +63,70 @@
     @endphp
 
     <div class="container">
-      <aside class="aside">
-        <div class="title-head">
-          <i class="fa-solid fa-heart-pulse"></i>
-          <div class="title">
-            <span>CarePlus</span>
-            <span>Doctor Panel</span>
-          </div>
-        </div>
-
-        <div class="aside-head">
-          <div class="upper-head">
-            <a href="{{ route('main_doctor') }}"><i class="fa-solid fa-house"></i>Dashboard</a>
-            <a href="{{ route('appointment_doctor') }}" class="active"><i class="fa-solid fa-users"></i>Appointments</a>
-            <a href="{{ route('patient_doctor') }}"><i class="fa-solid fa-calendar"></i>Patients</a>
-            <a href="{{ route('doctor_schedules.index') }}"><i class="fa-regular fa-calendar"></i>Work Schedule</a>
-            <a href="prescription_doctor.html"><i class="fa-solid fa-file-prescription"></i>Prescriptions</a>
-            <a href="history_doctor.html"><i class="fa-solid fa-file-medical"></i>History</a>
-            <a href="settings.html"><i class="fa-regular fa-clipboard"></i>Reports</a>
-          </div>
-
-          <div class="under-head">
-            <div class="avatar-user">
-              <div class="avatar-user-photo">
-                <img src="{{ $doctorImage }}" alt="{{ $doctorName }}" />
-              </div>
-              <p>{{ $doctorName }}</p>
+        <aside class="aside">
+            <div class="title-head">
+                <i class="fa-solid fa-heart-pulse"></i>
+                <div class="title">
+                    <span>CarePlus</span>
+                    <span>Doctor Panel</span>
+                </div>
             </div>
-            <a href="http://"><i class="fa-regular fa-circle-question"></i>Support</a>
-            <form action="{{ route('logout') }}" method="POST">
-              @csrf
-              <button type="submit" class="logout-btn">
-                <i class="fa-solid fa-right-from-bracket"></i>Log Out
-              </button>
-            </form>
-          </div>
-        </div>
-      </aside>
+
+            <div class="aside-head">
+                <div class="upper-head">
+                    <a href="{{ route('main_doctor') }}" class="active">
+                        <i class="fa-solid fa-house"></i>
+                        Dashboard
+                    </a>
+                    <a href="{{ route('appointment_doctor') }}">
+                        <i class="fa-solid fa-users"></i>
+                        Appointments
+                    </a>
+                    <a href="{{ route('patient_doctor') }}">
+                        <i class="fa-solid fa-calendar"></i>
+                        Patients
+                    </a>
+                    <a href="{{ route('doctor_schedules.index') }}">
+                        <i class="fa-regular fa-calendar"></i>
+                        Work Schedule
+                    </a>
+                    <a href="prescription_doctor.html">
+                        <i class="fa-solid fa-file-prescription"></i>
+                        Prescriptions
+                    </a>
+                    <a href="history_doctor.html">
+                        <i class="fa-solid fa-file-medical"></i>
+                        History
+                    </a>
+                    <a href="settings.html">
+                        <i class="fa-regular fa-clipboard"></i>
+                        Reports
+                    </a>
+                </div>
+
+                <div class="under-head">
+                    <div class="avatar-user">
+                        <div class="avatar-user-photo">
+                            <img src="{{ $doctorImage }}" alt="{{ $doctorName }}">
+                        </div>
+                        <p>{{ $doctorName }}</p>
+                    </div>
+
+                    <a href="http://">
+                        <i class="fa-regular fa-circle-question"></i>
+                        Support
+                    </a>
+
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="logout-btn">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            Log Out
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </aside>
 
       <main class="main doctor-appointments-main">
         <header class="header">

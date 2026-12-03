@@ -16,19 +16,30 @@ class StoreDoctorScheduleRequest extends FormRequest
 
     public function rules(): array
     {
-        $workDateRules = ['required', 'date_format:Y-m-d'];
-        if (!auth('admin')->check()) {
-            $workDateRules[] = 'after_or_equal:today';
-        }
-
         return [
-            'doctor_id' => auth('admin')->check()
-                ? ['required', 'string']
-                : ['nullable', 'string'],
-            'work_date' => $workDateRules,
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            'schedule_type' => ['required', Rule::in(['weekly', 'special_date'])],
+            'weekdays' => ['exclude_unless:schedule_type,weekly', 'nullable', 'array'],
+            'weekdays.*' => ['required', 'integer', Rule::in(range(1, 7))],
+            'work_date' => [
+                'exclude_unless:schedule_type,special_date',
+                'required',
+                'date_format:Y-m-d',
+                'after_or_equal:today',
+            ],
+            'is_day_off' => [
+                'exclude_unless:schedule_type,special_date',
+                'sometimes',
+                'boolean',
+            ],
+            'start_time' => ['exclude_if:is_day_off,1', 'required', 'date_format:H:i'],
+            'end_time' => [
+                'exclude_if:is_day_off,1',
+                'required',
+                'date_format:H:i',
+                'after:start_time',
+            ],
             'break_start' => [
+                'exclude_if:is_day_off,1',
                 'nullable',
                 'required_with:break_end',
                 'date_format:H:i',
@@ -36,13 +47,19 @@ class StoreDoctorScheduleRequest extends FormRequest
                 'before:end_time',
             ],
             'break_end' => [
+                'exclude_if:is_day_off,1',
                 'nullable',
                 'required_with:break_start',
                 'date_format:H:i',
                 'after:break_start',
                 'before:end_time',
             ],
-            'duration_minutes' => ['required', 'integer', Rule::in([15, 30, 45, 60])],
+            'duration_minutes' => [
+                'exclude_if:is_day_off,1',
+                'required',
+                'integer',
+                Rule::in([15, 20, 30, 45, 60]),
+            ],
         ];
     }
 
@@ -54,7 +71,8 @@ class StoreDoctorScheduleRequest extends FormRequest
             $duration = (int) $this->input('duration_minutes');
 
             if (
-                $start
+                !$this->boolean('is_day_off')
+                && $start
                 && $end
                 && $duration > 0
                 && !$validator->errors()->has('start_time')

@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\DoctorScheduleAvailability;
 use Illuminate\Support\Facades\Route;
+use MongoDB\Driver\Exception\BulkWriteException;
 
 // ================= Authentication =================
 // page for login
@@ -326,11 +327,6 @@ Route::middleware(['auth:admin'])->group(function() {
 Route::middleware(['auth'])->group(function() {
     Route::middleware(['role:doctor'])->group(function () {
 
-        Route::get('/doctor/work-schedules', [DoctorScheduleController::class, 'index'])
-            ->name('doctor_schedules.index');
-        Route::post('/doctor/work-schedules', [DoctorScheduleController::class, 'store'])
-            ->name('doctor_schedules.store');
-
         Route::put('/doctor/profile', [StaffController::class, 'updateProfile'])
             ->name('doctor.profile.update');
 
@@ -442,9 +438,10 @@ Route::middleware(['auth'])->group(function() {
             ]);
 
             $doctor = auth('web')->user();
-            $schedule = \App\Models\DoctorSchedule::where('doctor_id', $doctor->getKey())
-                ->where('work_date', $validated['appointment_date'])
-                ->first();
+            $schedule = $availability->scheduleForDate(
+                $doctor->getKey(),
+                $validated['appointment_date']
+            );
             if (!$schedule) {
                 return back()->withErrors(['reschedule' => 'The doctor has no schedule for the selected date.']);
             }
@@ -573,7 +570,7 @@ Route::middleware(['auth'])->group(function() {
             return view('dashboard.doctor.patient_doctor', compact('patients', 'appointments'));
         })->middleware('permission:read_patient')->name('patient_doctor');
 
-        Route::post('/patient_doctor', function (Request $request) {
+        Route::post('/patient_doctor', function (Request $request, DoctorScheduleAvailability $availability) {
             $validated = $request->validate([
                 'patient_id' => ['required', 'string'],
                 'appointment_date' => ['required', 'date', 'after_or_equal:today'],
@@ -587,13 +584,30 @@ Route::middleware(['auth'])->group(function() {
             }
 
             $doctor = auth('web')->user();
+            $schedule = $availability->scheduleForDate(
+                $doctor->getKey(),
+                $validated['appointment_date']
+            );
+            if (!$schedule || !in_array(
+                $validated['appointment_time'],
+                array_column($availability->slotsFor(
+                    $schedule,
+                    $availability->appointmentsForSchedule($schedule)
+                ), 'time'),
+                true
+            )) {
+                return back()
+                    ->withErrors(['appointment_time' => 'The selected time is not available for this working day.'])
+                    ->withInput();
+            }
+
             $appointmentDate = \Illuminate\Support\Carbon::createFromFormat(
                 'Y-m-d H:i',
                 $validated['appointment_date'] . ' ' . $validated['appointment_time'],
                 config('app.timezone')
             );
 
-            Appointment::create([
+            $appointment = new Appointment([
                 'patient_id' => $patient->getKey(),
                 'staff_id' => $doctor->getKey(),
                 'department_id' => $doctor->department_id,
@@ -602,6 +616,24 @@ Route::middleware(['auth'])->group(function() {
                 'patient_type' => 'old',
                 'status' => 'Scheduled',
             ]);
+            $appointment->setAttribute('doctor_schedule_id', $schedule->getKey());
+            $appointment->setAttribute('booking_duration_minutes', (int) $schedule->duration_minutes);
+            $appointment->setAttribute('booking_slot_key', hash(
+                'sha256',
+                (string) $doctor->getKey() . ':' . $validated['appointment_date'] . ':' . $validated['appointment_time']
+            ));
+
+            try {
+                $appointment->save();
+            } catch (BulkWriteException $exception) {
+                if ($exception->getCode() !== 11000) {
+                    throw $exception;
+                }
+
+                return back()
+                    ->withErrors(['appointment_time' => 'That appointment slot was just booked. Choose another time.'])
+                    ->withInput();
+            }
 
             return redirect()->route('patient_doctor')
                 ->with('success', 'Appointment created successfully.');

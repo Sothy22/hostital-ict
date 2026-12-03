@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Appointment;
 use App\Models\Patient;
-use App\Models\DoctorSchedule;
 use Carbon\Carbon;
 use Illuminate\Validation\Rule;
 use App\Services\DoctorScheduleAvailability;
@@ -128,9 +127,10 @@ class HomeController extends Controller
             return back()->withErrors(['staff_id' => 'Please select a valid doctor.'])->withInput();
         }
 
-        $schedule = DoctorSchedule::where('doctor_id', $doctor->getKey())
-            ->where('work_date', $validated['appointment_date'])
-            ->first();
+        $schedule = $availability->scheduleForDate(
+            $doctor->getKey(),
+            $validated['appointment_date']
+        );
 
         if (!$schedule) {
             return back()
@@ -182,10 +182,10 @@ class HomeController extends Controller
             }
         }
 
-        $currentSchedule = DoctorSchedule::where('_id', $schedule->getKey())
-            ->where('doctor_id', $doctor->getKey())
-            ->where('work_date', $validated['appointment_date'])
-            ->first();
+        $currentSchedule = $availability->scheduleForDate(
+            $doctor->getKey(),
+            $validated['appointment_date']
+        );
         if (!$currentSchedule || !in_array(
             $validated['appointment_time'],
             array_column($availability->slotsFor(
