@@ -127,21 +127,18 @@ class HomeController extends Controller
             return back()->withErrors(['staff_id' => 'Please select a valid doctor.'])->withInput();
         }
 
-        $schedule = $availability->scheduleForDate(
+        $schedules = $availability->schedulesForDate(
             $doctor->getKey(),
             $validated['appointment_date']
         );
 
-        if (!$schedule) {
+        if (!$schedules) {
             return back()
                 ->withErrors(['appointment_date' => 'The selected doctor has no schedule for this date.'])
                 ->withInput();
         }
 
-        $availableSlots = $availability->slotsFor(
-            $schedule,
-            $availability->appointmentsForSchedule($schedule)
-        );
+        $availableSlots = $availability->slotsForSchedules($schedules);
         if (!in_array($validated['appointment_time'], array_column($availableSlots, 'time'), true)) {
             return back()
                 ->withErrors(['appointment_time' => 'This appointment time is no longer available. Choose another slot.'])
@@ -182,18 +179,30 @@ class HomeController extends Controller
             }
         }
 
-        $currentSchedule = $availability->scheduleForDate(
+        $currentSchedules = $availability->schedulesForDate(
             $doctor->getKey(),
             $validated['appointment_date']
         );
-        if (!$currentSchedule || !in_array(
+        if (!$currentSchedules || !in_array(
             $validated['appointment_time'],
-            array_column($availability->slotsFor(
-                $currentSchedule,
-                $availability->appointmentsForSchedule($currentSchedule)
-            ), 'time'),
+            array_column($availability->slotsForSchedules($currentSchedules), 'time'),
             true
         )) {
+            if ($createdPatient) {
+                $patient->delete();
+            }
+
+            return back()
+                ->withErrors(['appointment_time' => 'This appointment time is no longer available. Choose another slot.'])
+                ->withInput();
+        }
+
+        $currentSchedule = $availability->scheduleForSlot(
+            $currentSchedules,
+            $validated['appointment_date'],
+            $validated['appointment_time']
+        );
+        if (!$currentSchedule) {
             if ($createdPatient) {
                 $patient->delete();
             }

@@ -12,6 +12,25 @@
     background: var(--cp-bg);
     font-family: Inter, "Segoe UI", Arial, sans-serif;
 }
+.doctor-work-schedule {
+    margin: 0;
+}
+.doctor-work-schedule .cp-schedule-dashboard > .container {
+    display: block;
+    min-height: 100vh;
+    padding-left: 220px;
+}
+.doctor-work-schedule .cp-schedule-dashboard > .container > .aside {
+    top: 0;
+    left: 0;
+    width: 220px;
+    height: 100vh;
+    min-height: 100vh;
+}
+.doctor-work-schedule .cp-schedule-dashboard > .container > .cp-main {
+    width: 100%;
+    min-height: 100vh;
+}
 .cp-schedule-dashboard * {
     box-sizing: border-box;
 }
@@ -292,6 +311,16 @@
     gap: 12px;
     margin: 14px 0 17px;
 }
+.cp-schedule-dashboard .cp-period-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.cp-schedule-dashboard .cp-period-legend {
+    color: #294164;
+    font-size: 11px;
+    font-weight: 700;
+}
 .cp-radio {
     display: inline-flex;
     align-items: center;
@@ -325,6 +354,13 @@
     background: #fff;
     font: inherit;
     font-size: 13px;
+}
+.cp-field > small {
+    display: block;
+    margin-top: 5px;
+    color: var(--cp-muted);
+    font-size: 10px;
+    line-height: 1.4;
 }
 .cp-field input:focus,
 .cp-search input:focus,
@@ -431,10 +467,6 @@
     background: #eef6ff;
     box-shadow: inset 0 0 0 1px var(--cp-blue);
 }
-.cp-shift__icon {
-    font-size: 18px;
-    line-height: 1;
-}
 .cp-shift strong {
     font-size: 11px;
 }
@@ -442,22 +474,6 @@
     color: #607797;
     font-size: 9px;
     line-height: 1.25;
-}
-.cp-shift--morning .cp-shift__icon,
-.cp-shift--afternoon .cp-shift__icon {
-    color: #f4ad00;
-}
-.cp-shift--evening .cp-shift__icon {
-    color: #ec7918;
-}
-.cp-shift--fullday .cp-shift__icon {
-    color: #1676e6;
-}
-.cp-shift--night .cp-shift__icon {
-    color: #5146ca;
-}
-.cp-shift--dayoff .cp-shift__icon {
-    color: #ed4257;
 }
 .cp-days {
     display: grid;
@@ -485,13 +501,16 @@
     border-color: #7fb7ff;
     background: #f7faff;
 }
-.cp-day-card__number {
+.cp-day-card__date {
+    color: #607797;
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
 }
-.cp-day-card__icon {
-    font-size: 19px;
-    line-height: 1;
+.cp-row-date {
+    display: block;
+    color: #607797;
+    font-size: 12px;
+    font-weight: 700;
 }
 .cp-day-card__shift {
     max-width: 100%;
@@ -523,13 +542,7 @@
     color: #a53d9c;
     background: #f5e5f4;
 }
-.cp-day-card__check {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    color: var(--cp-blue);
-    font-size: 14px;
-}
+
 .cp-empty {
     grid-column: 1 / -1;
     padding: 22px 10px;
@@ -682,6 +695,9 @@
     gap: 10px;
     margin-top: 11px;
 }
+.cp-schedule-dashboard .cp-save-footer {
+    margin-top: 14px;
+}
 .cp-list-footer small {
     color: var(--cp-muted);
     font-size: 10px;
@@ -796,5 +812,17 @@
     .cp-list-footer {
         align-items: flex-start;
         flex-direction: column;
+    }
+}
+@media (max-width: 767.99px) {
+    .doctor-work-schedule .cp-schedule-dashboard > .container {
+        padding-left: 0;
+    }
+    .doctor-work-schedule .cp-schedule-dashboard > .container > .aside {
+        left: -280px;
+        width: 280px;
+    }
+    .doctor-work-schedule .cp-schedule-dashboard > .container > .cp-main {
+        padding-top: 64px;
     }
 }

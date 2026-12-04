@@ -70,13 +70,13 @@ Route::get('/appointment_page', [HomeController::class, 'appointment_page'])
     ->name('appointment_page');
 Route::post('/appointment_page', [HomeController::class, 'storeAppointment'])
     ->name('appointment.store');
+Route::get('/doctor/work-schedules/availability', [DoctorScheduleController::class, 'availability'])
+    ->name('doctor_schedules.availability');
 Route::get('/about', [HomeController::class, 'about'])->name('about');
 Route::get('/contact', [HomeController::class, 'contact'])->name('contact');
 Route::get('/contact_us', [HomeController::class, 'contact_us'])->name('contact_us');
 Route::get('/department', [HomeController::class, 'department'])->name('department');
 Route::get('/doctors', [HomeController::class, 'doctor'])->name('doctors');
-Route::get('/doctor-schedule-availability', [DoctorScheduleController::class, 'availability'])
-    ->name('doctor_schedules.availability');
 
 // ============= Admin =============
 Route::middleware(['auth:admin'])->group(function() {
@@ -327,6 +327,13 @@ Route::middleware(['auth:admin'])->group(function() {
 Route::middleware(['auth'])->group(function() {
     Route::middleware(['role:doctor'])->group(function () {
 
+        Route::get('/doctor/work-schedules', [DoctorScheduleController::class, 'index'])
+            ->name('doctor_schedules.index');
+        Route::get('/doctor/work-schedules/data', [DoctorScheduleController::class, 'data'])
+            ->name('doctor_schedules.data');
+        Route::put('/doctor/work-schedules', [DoctorScheduleController::class, 'store'])
+            ->name('doctor_schedules.store');
+
         Route::put('/doctor/profile', [StaffController::class, 'updateProfile'])
             ->name('doctor.profile.update');
 
@@ -438,20 +445,25 @@ Route::middleware(['auth'])->group(function() {
             ]);
 
             $doctor = auth('web')->user();
-            $schedule = $availability->scheduleForDate(
+            $schedules = $availability->schedulesForDate(
                 $doctor->getKey(),
                 $validated['appointment_date']
             );
-            if (!$schedule) {
+            if (!$schedules) {
                 return back()->withErrors(['reschedule' => 'The doctor has no schedule for the selected date.']);
             }
 
-            $slots = $availability->slotsFor(
-                $schedule,
-                $availability->appointmentsForSchedule($schedule)
-                    ->reject(fn ($existing) => (string) data_get($existing, '_id') === (string) $appointment->getKey())
-            );
+            $slots = $availability->slotsForSchedules($schedules, [$appointment->getKey()]);
             if (!in_array($validated['appointment_time'], array_column($slots, 'time'), true)) {
+                return back()->withErrors(['reschedule' => 'That time is no longer available. Choose another slot.']);
+            }
+
+            $schedule = $availability->scheduleForSlot(
+                $schedules,
+                $validated['appointment_date'],
+                $validated['appointment_time']
+            );
+            if (!$schedule) {
                 return back()->withErrors(['reschedule' => 'That time is no longer available. Choose another slot.']);
             }
 
@@ -584,18 +596,26 @@ Route::middleware(['auth'])->group(function() {
             }
 
             $doctor = auth('web')->user();
-            $schedule = $availability->scheduleForDate(
+            $schedules = $availability->schedulesForDate(
                 $doctor->getKey(),
                 $validated['appointment_date']
             );
-            if (!$schedule || !in_array(
+            if (!$schedules || !in_array(
                 $validated['appointment_time'],
-                array_column($availability->slotsFor(
-                    $schedule,
-                    $availability->appointmentsForSchedule($schedule)
-                ), 'time'),
+                array_column($availability->slotsForSchedules($schedules), 'time'),
                 true
             )) {
+                return back()
+                    ->withErrors(['appointment_time' => 'The selected time is not available for this working day.'])
+                    ->withInput();
+            }
+
+            $schedule = $availability->scheduleForSlot(
+                $schedules,
+                $validated['appointment_date'],
+                $validated['appointment_time']
+            );
+            if (!$schedule) {
                 return back()
                     ->withErrors(['appointment_time' => 'The selected time is not available for this working day.'])
                     ->withInput();

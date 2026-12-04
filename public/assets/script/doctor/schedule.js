@@ -3,27 +3,30 @@
     if (!root) return;
 
     const shiftTypes = {
-        morning: { label: "Morning", icon: "☀️", time: "08:00 AM – 12:00 PM" },
+        morning: { label: "Morning", icon: "", time: "08:00 AM – 12:00 PM" },
         afternoon: {
             label: "Afternoon",
-            icon: "🌤️",
+            icon: "",
             time: "01:00 PM – 05:00 PM",
         },
-        evening: { label: "Evening", icon: "🌇", time: "05:00 PM – 10:00 PM" },
-        fullday: { label: "Full Day", icon: "▦", time: "07:00 AM – 05:00 PM" },
-        night: { label: "Night", icon: "🌙", time: "07:00 PM – 05:00 AM" },
-        dayoff: { label: "Day Off", icon: "⊘", time: "No working time" },
+        evening: { label: "Evening", icon: "", time: "05:00 PM – 10:00 PM" },
+        fullday: { label: "Full Day", icon: "", time: "07:00 AM – 05:00 PM" },
+        night: { label: "Night", icon: "", time: "07:00 PM – 05:00 AM" },
+        dayoff: { label: "Day Off", icon: "", time: "No working time" },
     };
     const allowedPeriods = ["7", "30", "custom"];
     const state = {
         period: "7",
         from: 1,
         to: 7,
+        startDate: "",
         days: [],
         selectedShift: "morning",
         showAll: false,
         editingDay: null,
         query: "",
+        dirty: false,
+        loading: false,
     };
     const $ = (selector) => root.querySelector(selector);
     const dayCards = $("#day-cards");
@@ -32,10 +35,12 @@
     const feedback = $("#schedule-feedback");
     const assignmentFeedback = $("#assignment-feedback");
     const saveStatus = $("#save-status");
+    const startDateInput = $("#schedule-start-date");
     const periodInputs = Array.from(
         root.querySelectorAll('input[name="schedule-period"]'),
     );
-    const storageKey = root.dataset.storageKey;
+    const csrfToken =
+        document.querySelector('meta[name="csrf-token"]')?.content || "";
 
     function setFeedback(element, message, kind) {
         element.textContent = message;
@@ -46,88 +51,228 @@
         return Number.isInteger(value) && value >= 1 && value <= 31;
     }
 
-    function loadState() {
-        try {
-            const saved = window.localStorage.getItem(storageKey);
-            if (!saved) return;
-            const parsed = JSON.parse(saved);
+    function daysInMonth(dateValue) {
+        const [year, month] = dateValue.split("-").map(Number);
+        return new Date(Date.UTC(year, month, 0)).getUTCDate();
+    }
+
+    function validCalendarDay(value, dateValue) {
+        return validDay(value) && value <= daysInMonth(dateValue);
+    }
+
+    function dateForDay(dayNumber) {
+        const [year, month] = state.startDate.split("-").map(Number);
+        const date = new Date(Date.UTC(year, month - 1, dayNumber));
+        return date.toISOString().slice(0, 10);
+    }
+
+    function displayDate(dateValue) {
+        return new Intl.DateTimeFormat(undefined, {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            timeZone: "UTC",
+        }).format(new Date(dateValue + "T00:00:00Z"));
+    }
+
+    function applySchedule(schedule) {
+        if (
+            !schedule ||
+            !allowedPeriods.includes(String(schedule.period)) ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(schedule.start_date || "") ||
+            !validCalendarDay(Number(schedule.from), schedule.start_date) ||
+            !validCalendarDay(Number(schedule.to), schedule.start_date) ||
+            Number(schedule.from) > Number(schedule.to) ||
+            !Array.isArray(schedule.days)
+        ) {
+            throw new Error("The server returned an invalid schedule.");
+        }
+
+        const seen = new Set();
+        const days = schedule.days.map((item) => {
+            const day = Number(item.day);
+            const shift = item.shift ?? null;
             if (
-                !parsed ||
-                parsed.version !== 1 ||
-                !allowedPeriods.includes(parsed.period)
-            ) {
-                throw new Error("Stored schedule has an unsupported format.");
-            }
-            const from = Number(parsed.from);
-            const to = Number(parsed.to);
-            if (
-                !validDay(from) ||
-                !validDay(to) ||
-                from > to ||
-                !Array.isArray(parsed.days)
+                !validCalendarDay(day, schedule.start_date) ||
+                seen.has(day) ||
+                !(
+                    shift === null ||
+                    Object.prototype.hasOwnProperty.call(shiftTypes, shift)
+                )
             ) {
                 throw new Error(
-                    "Stored schedule contains an invalid day range.",
+                    "The server returned an invalid day assignment.",
                 );
             }
-            const seen = new Set();
-            const days = [];
-            parsed.days.forEach((item) => {
-                const day = Number(item && item.day);
-                const shift = item && item.shift;
-                if (
-                    !validDay(day) ||
-                    seen.has(day) ||
-                    !(
-                        shift === null ||
-                        Object.prototype.hasOwnProperty.call(shiftTypes, shift)
-                    )
-                )
-                    return;
-                seen.add(day);
-                days.push({ day, shift });
-            });
-            days.sort((a, b) => a.day - b.day);
-            state.period = parsed.period;
-            state.from = from;
-            state.to = to;
-            state.days = days;
-            setFeedback(
-                feedback,
-                "Your saved browser schedule has been loaded.",
-                "success",
-            );
+            seen.add(day);
+            return { day, shift };
+        });
+
+        state.period = String(schedule.period);
+        state.from = Number(schedule.from);
+        state.to = Number(schedule.to);
+        state.startDate = schedule.start_date;
+        state.days = days.sort((a, b) => a.day - b.day);
+        state.editingDay = null;
+        state.dirty = false;
+    }
+
+    function loadInitialState() {
+        try {
+            const initialStateElement = $("#schedule-initial-state");
+            if (!initialStateElement) {
+                throw new Error(
+                    "Initial schedule data is missing from the page.",
+                );
+            }
+            const initialState = JSON.parse(initialStateElement.textContent);
+            applySchedule(initialState);
+            saveStatus.textContent = state.days.length
+                ? "Schedule loaded from the database."
+                : "No saved schedule exists for this start date.";
+            saveStatus.dataset.kind = "info";
         } catch (error) {
             setFeedback(
                 feedback,
-                "Could not load the saved browser schedule: " + error.message,
+                "Could not load schedule data: " + error.message,
                 "error",
             );
         }
     }
 
-    function persistState(message) {
+    function markUnsaved(message) {
+        state.dirty = true;
+        saveStatus.textContent =
+            message ||
+            "Unsaved changes. Select Save Schedule to write them to the database.";
+        saveStatus.dataset.kind = "warning";
+    }
+
+    async function saveSchedule() {
+        if (state.loading) return;
+        if (state.days.length === 0) {
+            setFeedback(
+                feedback,
+                "Generate schedule days before saving.",
+                "error",
+            );
+            return;
+        }
+
+        const saveButton = $("#save-schedule");
+        state.loading = true;
+        saveButton.disabled = true;
+        saveStatus.textContent = "Saving schedule to the database…";
+        saveStatus.dataset.kind = "info";
+
         try {
-            window.localStorage.setItem(
-                storageKey,
-                JSON.stringify({
-                    version: 1,
+            const response = await fetch(root.dataset.saveUrl, {
+                method: "PUT",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": csrfToken,
+                },
+                body: JSON.stringify({
+                    start_date: state.startDate,
                     period: state.period,
                     from: state.from,
                     to: state.to,
                     days: state.days,
                 }),
-            );
+            });
+            let result = {};
+            try {
+                result = await response.json();
+            } catch (error) {
+                throw new Error("The server returned an unreadable response.");
+            }
+            if (!response.ok) {
+                const validationErrors = result.errors
+                    ? Object.values(result.errors).flat().join(" ")
+                    : "";
+                throw new Error(
+                    validationErrors ||
+                        result.message ||
+                        "Saving failed (HTTP " + response.status + ").",
+                );
+            }
+
+            applySchedule(result.schedule);
+            render();
             saveStatus.textContent =
-                message ||
-                "Changes saved in this browser. They are not saved to the hospital database.";
+                result.message || "Schedule saved to the database.";
             saveStatus.dataset.kind = "success";
-            return true;
+            setFeedback(feedback, "Schedule saved to the database.", "success");
         } catch (error) {
             saveStatus.textContent =
-                "Could not save in this browser: " + error.message;
+                "Could not save schedule: " + error.message;
             saveStatus.dataset.kind = "error";
-            return false;
+            setFeedback(
+                feedback,
+                "Could not save schedule: " + error.message,
+                "error",
+            );
+        } finally {
+            state.loading = false;
+            saveButton.disabled = false;
+        }
+    }
+
+    async function loadScheduleForDate(startDate) {
+        if (state.loading) return;
+        if (
+            state.dirty &&
+            !window.confirm(
+                "Discard unsaved changes and load another schedule date?",
+            )
+        ) {
+            startDateInput.value = state.startDate;
+            return;
+        }
+
+        state.loading = true;
+        startDateInput.disabled = true;
+        saveStatus.textContent = "Loading schedule from the database…";
+        saveStatus.dataset.kind = "info";
+        try {
+            const url = new URL(root.dataset.loadUrl, window.location.href);
+            url.searchParams.set("start_date", startDate);
+            const response = await fetch(url, {
+                headers: { Accept: "application/json" },
+            });
+            let result = {};
+            try {
+                result = await response.json();
+            } catch (error) {
+                throw new Error("The server returned an unreadable response.");
+            }
+            if (!response.ok) {
+                throw new Error(
+                    result.message ||
+                        "Loading failed (HTTP " + response.status + ").",
+                );
+            }
+
+            applySchedule(result.schedule);
+            render();
+            saveStatus.textContent = state.days.length
+                ? "Schedule loaded from the database."
+                : "No saved schedule exists for this start date.";
+            saveStatus.dataset.kind = "info";
+        } catch (error) {
+            startDateInput.value = state.startDate;
+            saveStatus.textContent =
+                "Could not load schedule: " + error.message;
+            saveStatus.dataset.kind = "error";
+            setFeedback(
+                feedback,
+                "Could not load schedule: " + error.message,
+                "error",
+            );
+        } finally {
+            state.loading = false;
+            startDateInput.disabled = false;
         }
     }
 
@@ -191,15 +336,10 @@
                     (shift ? shift.label + ", " + shift.time : "None"),
             );
 
-            const number = document.createElement("span");
-            number.className = "cp-day-card__number";
-            number.textContent = "Day " + day.day;
-            button.appendChild(number);
-
-            const icon = document.createElement("span");
-            icon.className = "cp-day-card__icon";
-            icon.textContent = shift ? shift.icon : "—";
-            button.appendChild(icon);
+            const date = document.createElement("small");
+            date.className = "cp-day-card__date";
+            date.textContent = displayDate(dateForDay(day.day));
+            button.appendChild(date);
 
             const label = document.createElement("span");
             label.className = "cp-day-card__shift";
@@ -211,13 +351,6 @@
             time.textContent = shift ? shift.time : "Not assigned";
             button.appendChild(time);
 
-            if (shift) {
-                const check = document.createElement("span");
-                check.className = "cp-day-card__check";
-                check.setAttribute("aria-hidden", "true");
-                check.textContent = "●";
-                button.appendChild(check);
-            }
             dayCards.appendChild(button);
         });
     }
@@ -283,7 +416,12 @@
         visible.forEach((day) => {
             const row = document.createElement("tr");
             const shift = day.shift ? shiftTypes[day.shift] : null;
-            row.appendChild(makeCell("Day " + day.day));
+            const dayCell = document.createElement("td");
+            const dateLabel = document.createElement("strong");
+            dateLabel.className = "cp-row-date";
+            dateLabel.textContent = displayDate(dateForDay(day.day));
+            dayCell.appendChild(dateLabel);
+            row.appendChild(dayCell);
 
             const shiftCell = document.createElement("td");
             if (state.editingDay === day.day) {
@@ -385,21 +523,30 @@
         periodInputs.forEach((input) => {
             input.checked = input.value === state.period;
         });
+        startDateInput.value = state.startDate;
+        const monthLength = String(daysInMonth(state.startDate));
+        $("#from-day").max = monthLength;
+        $("#to-day").max = monthLength;
         $("#from-day").value = String(state.from);
         $("#to-day").value = String(state.to);
     }
 
     function generateDays() {
+        if (state.loading) return;
         const from = Number($("#from-day").value);
         const to = Number($("#to-day").value);
         const period =
             periodInputs.find((input) => input.checked)?.value || state.period;
         const span = to - from + 1;
         const maxSpan = period === "custom" ? 31 : Number(period);
-        if (!validDay(from) || !validDay(to) || from > to) {
+        if (
+            !validCalendarDay(from, state.startDate) ||
+            !validCalendarDay(to, state.startDate) ||
+            from > to
+        ) {
             setFeedback(
                 feedback,
-                "Enter a valid range from Day 1 to Day 31, with From Day no greater than To Day.",
+                "Enter valid calendar days for the selected month, with From Day no greater than To Day.",
                 "error",
             );
             return;
@@ -430,16 +577,16 @@
         }
         state.editingDay = null;
         render();
-        persistState(
-            "Generated days saved in this browser. They are not saved to the hospital database.",
+        markUnsaved(
+            "Generated days are not saved yet. Select Save Schedule to write them to the database.",
         );
         setFeedback(
             feedback,
             state.days.length +
                 " schedule " +
                 (state.days.length === 1 ? "day" : "days") +
-                " generated successfully.",
-            "success",
+                " generated. Save to persist them.",
+            "info",
         );
     }
 
@@ -449,20 +596,32 @@
         day.shift = shift;
         state.editingDay = null;
         render();
-        persistState();
+        markUnsaved();
     }
 
     function initialize() {
-        loadState();
+        loadInitialState();
         render();
+
+        startDateInput.addEventListener("change", () => {
+            if (
+                startDateInput.value &&
+                startDateInput.value !== state.startDate
+            ) {
+                loadScheduleForDate(startDateInput.value);
+            }
+        });
 
         periodInputs.forEach((input) => {
             input.addEventListener("change", () => {
-                if (!input.checked) return;
+                if (!input.checked || state.loading) return;
                 state.period = input.value;
                 const maxSpan =
                     input.value === "custom" ? 31 : Number(input.value);
-                state.to = Math.min(31, state.from + maxSpan - 1);
+                state.to = Math.min(
+                    daysInMonth(state.startDate),
+                    state.from + maxSpan - 1,
+                );
                 $("#to-day").value = String(state.to);
             });
         });
@@ -470,6 +629,7 @@
         $("#generate-days").addEventListener("click", generateDays);
         root.querySelectorAll("[data-shift]").forEach((button) => {
             button.addEventListener("click", () => {
+                if (state.loading) return;
                 state.selectedShift = button.dataset.shift;
                 root.querySelectorAll("[data-shift]").forEach((item) =>
                     item.setAttribute("aria-pressed", String(item === button)),
@@ -484,6 +644,7 @@
         });
 
         dayCards.addEventListener("click", (event) => {
+            if (state.loading) return;
             const button = event.target.closest("button[data-day]");
             if (!button || !dayCards.contains(button)) return;
             const day = state.days.find(
@@ -507,6 +668,7 @@
         });
 
         scheduleRows.addEventListener("click", (event) => {
+            if (state.loading) return;
             const button = event.target.closest("button[data-action]");
             if (!button || !scheduleRows.contains(button)) return;
             const dayNumber = Number(button.dataset.day);
@@ -566,20 +728,9 @@
             state.showAll = true;
             renderList();
         });
-        $("#save-schedule").addEventListener("click", () => {
-            if (
-                persistState(
-                    "Schedule saved in this browser only. It is not saved to the hospital database.",
-                )
-            ) {
-                setFeedback(
-                    feedback,
-                    "Schedule saved in this browser.",
-                    "success",
-                );
-            }
-        });
+        $("#save-schedule").addEventListener("click", saveSchedule);
         $("#reset-schedule").addEventListener("click", () => {
+            if (state.loading) return;
             if (
                 !window.confirm(
                     "Reset all assignments and generate 7 unassigned days?",
@@ -589,6 +740,7 @@
             state.period = "7";
             state.from = 1;
             state.to = 7;
+            state.startDate = startDateInput.value || state.startDate;
             state.days = Array.from({ length: 7 }, (_, index) => ({
                 day: index + 1,
                 shift: null,
@@ -599,13 +751,13 @@
             state.query = "";
             searchInput.value = "";
             render();
-            persistState(
-                "Schedule reset and saved in this browser. It is not saved to the hospital database.",
+            markUnsaved(
+                "Reset is not saved yet. Select Save Schedule to write it to the database.",
             );
             setFeedback(
                 feedback,
-                "Schedule reset to 7 unassigned days.",
-                "success",
+                "Schedule reset to 7 unassigned days. Save to persist it.",
+                "info",
             );
             setFeedback(
                 assignmentFeedback,
