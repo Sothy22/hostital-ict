@@ -21,6 +21,97 @@ body.doctor-appointments-page .doctor-appointments-heading {
     min-height: 44px;
 }
 
+.appointment-modal-dialog--wide {
+    max-width: 780px;
+    width: 95%;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+.consultation-section {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+    background: #f9fafb;
+}
+.consultation-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.consultation-section-header h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #1f2937;
+}
+.consultation-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+.consultation-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+.consultation-repeater-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 8px;
+}
+.consultation-lab-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 8px;
+}
+.btn-mini-add {
+    background: #eef2ff;
+    color: #4f46e5;
+    border: 1px solid #c7d2fe;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+.btn-mini-remove {
+    background: #fee2e2;
+    color: #dc2626;
+    border: none;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* Center the Consultation Modal in the viewport */
+#appointmentConsultationModal:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+#appointmentConsultationModal .appointment-modal-dialog--wide {
+    position: relative;
+    margin: auto;
+    right: auto;
+    top: auto;
+    transform: none;
+    max-width: 780px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 14px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+}
+
 body.doctor-appointments-page .appointment-new-button {
     display: inline-flex;
     min-height: 42px;
@@ -1092,4 +1183,13 @@ body.doctor-appointments-page .appointment-calendar-heading h2 {
 
 body.doctor-appointments-page .appointment-modal-heading h2 {
     font-size: 24px;
+}
+
+@media (max-width: 640px) {
+    .consultation-grid-4,
+    .consultation-grid-2,
+    .consultation-repeater-row,
+    .consultation-lab-row {
+        grid-template-columns: 1fr;
+    }
 }

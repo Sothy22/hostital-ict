@@ -92,6 +92,7 @@ class HomeController extends Controller
     {
         return view('contact_us');
     }
+
     public function department()
     {
         $departments = User::with('department')->where('role', 'department_head')->get();

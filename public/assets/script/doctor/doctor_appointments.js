@@ -228,9 +228,19 @@ document.addEventListener("DOMContentLoaded", () => {
             const idMatch = form.action.match(/\/appointments\/([^/]+)/);
             if (idMatch) await replaceAppointmentRow(response, idMatch[1]);
 
-            form.closest(".appointment-modal")?.setAttribute("hidden", "");
+            const modal = form.closest(".appointment-modal");
+            if (modal) {
+                modal.hidden = true;
+                if (modal.id === "appointmentConsultationModal") {
+                    form.reset();
+                }
+            }
             document.body.style.overflow = "";
-            showActionSuccess("Appointment updated successfully.");
+            showActionSuccess(
+                form.action.includes("/medical-record")
+                    ? "Medical record saved and appointment completed."
+                    : "Appointment updated successfully.",
+            );
         } catch (error) {
             window.alert(error.message);
         } finally {
@@ -255,6 +265,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    // View Modal
     const viewModal = document.getElementById("appointmentViewModal");
     const viewModalBody = document.getElementById("appointmentModalBody");
     const escapeHtml = (value) =>
@@ -316,6 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
+    // Reschedule Modal
     const rescheduleModal = document.getElementById(
         "appointmentRescheduleModal",
     );
@@ -343,6 +355,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
+    // Notes Modal
     const notesModal = document.getElementById("appointmentNotesModal");
     const notesForm = document.getElementById("appointmentNotesForm");
     document.addEventListener("click", (event) => {
@@ -362,6 +375,119 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    // NEW: Consultation / Create Medical Record Modal
+    const consultationModal = document.getElementById(
+        "appointmentConsultationModal",
+    );
+    const consultationForm = document.getElementById(
+        "appointmentConsultationForm",
+    );
+
+    document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-consultation-appointment]");
+        if (!button || !consultationModal || !consultationForm) return;
+
+        const id = button.dataset.consultationAppointment;
+        consultationForm.action = `/appointments/${encodeURIComponent(id)}/medical-record`;
+        document.getElementById("consultationModalTitle").textContent =
+            `Consultation: ${button.dataset.patientName || "Patient"}`;
+        document.getElementById("consultationModalSubtitle").textContent =
+            button.dataset.reason
+                ? `Reason: ${button.dataset.reason}`
+                : "Clinical Encounter & Medical Record";
+
+        consultationModal.hidden = false;
+        document.body.style.overflow = "hidden";
+    });
+
+    document
+        .querySelectorAll("[data-close-consultation-modal]")
+        .forEach((element) => {
+            element.addEventListener("click", () => {
+                consultationModal.hidden = true;
+                document.body.style.overflow = "";
+            });
+        });
+
+    // Dynamic Prescription & Lab Test Repeater Rows
+    let prescriptionIndex = 1;
+    const prescriptionContainer = document.getElementById(
+        "prescriptionRowsContainer",
+    );
+    document
+        .getElementById("addPrescriptionRowBtn")
+        ?.addEventListener("click", () => {
+            if (!prescriptionContainer) return;
+            const today = new Date().toISOString().split("T")[0];
+            const row = document.createElement("div");
+            row.className = "consultation-repeater-row";
+            row.innerHTML = `
+            <label>
+              <span>Medication Name</span>
+              <input type="text" name="prescriptions[${prescriptionIndex}][medication_name]" placeholder="e.g. Amoxicillin 500mg" />
+            </label>
+            <label>
+              <span>Dosage</span>
+              <input type="text" name="prescriptions[${prescriptionIndex}][dosage]" placeholder="1 capsule" />
+            </label>
+            <label>
+              <span>Frequency</span>
+              <input type="text" name="prescriptions[${prescriptionIndex}][frequency]" placeholder="2x daily" />
+            </label>
+            <label>
+              <span>End Date</span>
+              <input type="date" name="prescriptions[${prescriptionIndex}][end_date]" min="${today}" />
+            </label>
+            <button type="button" class="btn-mini-remove" data-remove-row title="Remove">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+        `;
+            prescriptionContainer.appendChild(row);
+            prescriptionIndex += 1;
+        });
+
+    let labTestIndex = 1;
+    const labTestContainer = document.getElementById("labTestRowsContainer");
+    document
+        .getElementById("addLabTestRowBtn")
+        ?.addEventListener("click", () => {
+            if (!labTestContainer) return;
+            const today = new Date().toISOString().split("T")[0];
+            const row = document.createElement("div");
+            row.className = "consultation-lab-row";
+            row.innerHTML = `
+            <label>
+              <span>Test Name</span>
+              <input type="text" name="lab_tests[${labTestIndex}][test_name]" placeholder="e.g. Lipid Profile" />
+            </label>
+            <label>
+              <span>Test Date</span>
+              <input type="date" name="lab_tests[${labTestIndex}][test_date]" value="${today}" />
+            </label>
+            <button type="button" class="btn-mini-remove" data-remove-row title="Remove">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+        `;
+            labTestContainer.appendChild(row);
+            labTestIndex += 1;
+        });
+
+    document.addEventListener("click", (event) => {
+        const removeBtn = event.target.closest("[data-remove-row]");
+        if (!removeBtn) return;
+        const row = removeBtn.closest(
+            ".consultation-repeater-row, .consultation-lab-row",
+        );
+        if (row && row.parentElement && row.parentElement.children.length > 1) {
+            row.remove();
+        } else if (row) {
+            row.querySelectorAll("input").forEach((input) => {
+                if (input.type !== "date") input.value = "";
+            });
+        }
+    });
+
+    // Cancel Appointment
     document.addEventListener("click", (event) => {
         const button = event.target.closest("[data-cancel-appointment]");
         if (!button) return;
@@ -398,6 +524,7 @@ document.addEventListener("DOMContentLoaded", () => {
             .catch((error) => window.alert(error.message));
     });
 
+    // Calendar
     const calendar = document.getElementById("appointmentCalendarDays");
     const calendarMonth = document.getElementById("appointmentCalendarMonth");
     let renderedMonth = calendar?.dataset.month
@@ -497,9 +624,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.addEventListener("keydown", (event) => {
         if (event.key !== "Escape") return;
-        [viewModal, rescheduleModal, notesModal].forEach((modal) => {
-            if (modal) modal.hidden = true;
-        });
+        [viewModal, rescheduleModal, notesModal, consultationModal].forEach(
+            (modal) => {
+                if (modal) modal.hidden = true;
+            },
+        );
         document.body.style.overflow = "";
     });
 

@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="{{ csrf_token() }}" />
     <title>Doctor Appointments | CarePlus</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
     <link rel="stylesheet" href="{{ asset('assets/style/doctor/main_doctor.css') }}" />
@@ -63,70 +64,66 @@
     @endphp
 
     <div class="container">
-        <aside class="aside">
-            <div class="title-head">
-                <i class="fa-solid fa-heart-pulse"></i>
-                <div class="title">
-                    <span>CarePlus</span>
-                    <span>Doctor Panel</span>
-                </div>
+      <aside class="aside">
+        <div class="title-head">
+          <i class="fa-solid fa-heart-pulse"></i>
+          <div class="title">
+            <span>CarePlus</span>
+            <span>Doctor Panel</span>
+          </div>
+        </div>
+
+        <div class="aside-head">
+          <div class="upper-head">
+            <a href="{{ route('main_doctor') }}">
+              <i class="fa-solid fa-house"></i>
+              Dashboard
+            </a>
+            <a href="{{ route('appointment_doctor') }}" class="active">
+              <i class="fa-solid fa-users"></i>
+              Appointments
+            </a>
+            <a href="{{ route('patient_doctor') }}">
+              <i class="fa-solid fa-calendar"></i>
+              Patients
+            </a>
+            <a href="{{ route('doctor_schedules.index') }}">
+              <i class="fa-regular fa-calendar"></i>
+              Work Schedule
+            </a>
+            <a href="{{ route('prescription_doctor') }}">
+              <i class="fa-solid fa-file-prescription"></i>
+              Prescriptions
+            </a>
+            <a href="{{ route('reports_doctor') }}">
+              <i class="fa-regular fa-clipboard"></i>
+              Reports
+            </a>
+          </div>
+
+          <div class="under-head">
+            <div class="avatar-user">
+              <div class="avatar-user-photo">
+                <img src="{{ $doctorImage }}" alt="{{ $doctorName }}">
+              </div>
+              <p>{{ $doctorName }}</p>
             </div>
 
-            <div class="aside-head">
-                <div class="upper-head">
-                    <a href="{{ route('main_doctor') }}" class="active">
-                        <i class="fa-solid fa-house"></i>
-                        Dashboard
-                    </a>
-                    <a href="{{ route('appointment_doctor') }}">
-                        <i class="fa-solid fa-users"></i>
-                        Appointments
-                    </a>
-                    <a href="{{ route('patient_doctor') }}">
-                        <i class="fa-solid fa-calendar"></i>
-                        Patients
-                    </a>
-                    <a href="{{ route('doctor_schedules.index') }}">
-                        <i class="fa-regular fa-calendar"></i>
-                        Work Schedule
-                    </a>
-                    <a href="prescription_doctor.html">
-                        <i class="fa-solid fa-file-prescription"></i>
-                        Prescriptions
-                    </a>
-                    <a href="history_doctor.html">
-                        <i class="fa-solid fa-file-medical"></i>
-                        History
-                    </a>
-                    <a href="settings.html">
-                        <i class="fa-regular fa-clipboard"></i>
-                        Reports
-                    </a>
-                </div>
+            <a href="#">
+              <i class="fa-regular fa-circle-question"></i>
+              Support
+            </a>
 
-                <div class="under-head">
-                    <div class="avatar-user">
-                        <div class="avatar-user-photo">
-                            <img src="{{ $doctorImage }}" alt="{{ $doctorName }}">
-                        </div>
-                        <p>{{ $doctorName }}</p>
-                    </div>
-
-                    <a href="http://">
-                        <i class="fa-regular fa-circle-question"></i>
-                        Support
-                    </a>
-
-                    <form action="{{ route('logout') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="logout-btn">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                            Log Out
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </aside>
+            <form action="{{ route('logout') }}" method="POST">
+              @csrf
+              <button type="submit" class="logout-btn">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Log Out
+              </button>
+            </form>
+          </div>
+        </div>
+      </aside>
 
       <main class="main doctor-appointments-main">
         <header class="header">
@@ -428,14 +425,16 @@
                             @elseif ($statusKey === 'checked-in')
                               <button
                                 type="button"
-                                class="appointment-action-button"
-                                data-notes-appointment="{{ $appointmentId }}"
-                                data-notes="{{ $appointment->notes ?: '' }}"
+                                class="appointment-action-button is-confirm"
+                                data-consultation-appointment="{{ $appointmentId }}"
+                                data-patient-id="{{ $patient?->getKey() }}"
+                                data-patient-name="{{ $patientName }}"
+                                data-reason="{{ $appointment->purpose ?: '' }}"
                               >
-                                <i class="fa-regular fa-pen-to-square"></i>Add Notes
+                                <i class="fa-solid fa-stethoscope"></i>Start Consultation
                               </button>
                             @elseif ($statusKey === 'completed')
-                              <a class="appointment-action-button" href="{{ route('patient_doctor') }}">
+                              <a class="appointment-action-button" href="{{ route('patient_doctor', ['patient_id' => $patient?->getKey()]) }}">
                                 <i class="fa-solid fa-file-medical"></i>Medical Record
                               </a>
                             @endif
@@ -465,17 +464,21 @@
                                     <i class="fa-solid fa-xmark"></i>Cancel appointment
                                   </button>
                                 @elseif ($statusKey === 'checked-in')
-                                  <a href="{{ route('patient_doctor') }}">
-                                    <i class="fa-solid fa-stethoscope"></i>Start consultation
-                                  </a>
+                                  <button
+                                    type="button"
+                                    data-notes-appointment="{{ $appointmentId }}"
+                                    data-notes="{{ $appointment->notes ?: '' }}"
+                                  >
+                                    <i class="fa-regular fa-pen-to-square"></i>Add Quick Notes
+                                  </button>
                                   <form method="POST" action="{{ route('doctor.appointments.complete', $appointmentId) }}">
                                     @csrf
                                     <button type="submit">
-                                      <i class="fa-solid fa-circle-check"></i>Complete appointment
+                                      <i class="fa-solid fa-circle-check"></i>Complete without record
                                     </button>
                                   </form>
                                 @elseif ($statusKey === 'completed')
-                                  <a href="{{ route('patient_doctor') }}">
+                                  <a href="{{ route('patient_doctor', ['patient_id' => $patient?->getKey()]) }}">
                                     <i class="fa-solid fa-file-medical"></i>View medical record
                                   </a>
                                 @endif
@@ -505,18 +508,13 @@
                 <span id="appointmentPaginationCount">Showing appointments</span>
                 <div id="appointmentPaginationButtons"></div>
               </div>
-
-              {{-- <div class="appointment-empty-filter" id="appointmentEmptyFilter" hidden>
-                <i class="fa-solid fa-filter-circle-xmark"></i>
-                <strong>No matching appointments</strong>
-                <p>Try changing the search or filters.</p>
-              </div> --}}
             </section>
           </div>
         </section>
       </main>
     </div>
 
+    <!-- View Appointment Modal -->
     <div class="appointment-modal" id="appointmentViewModal" hidden>
       <div class="appointment-modal-backdrop" data-close-appointment-modal></div>
       <section class="appointment-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="appointmentModalTitle">
@@ -533,6 +531,7 @@
       </section>
     </div>
 
+    <!-- Reschedule Modal -->
     <div class="appointment-modal" id="appointmentRescheduleModal" hidden>
       <div class="appointment-modal-backdrop" data-close-reschedule-modal></div>
       <section class="appointment-modal-dialog appointment-modal-dialog--small" role="dialog" aria-modal="true">
@@ -564,6 +563,7 @@
       </section>
     </div>
 
+    <!-- Add Notes Modal -->
     <div class="appointment-modal" id="appointmentNotesModal" hidden>
       <div class="appointment-modal-backdrop" data-close-notes-modal></div>
       <section class="appointment-modal-dialog appointment-modal-dialog--small" role="dialog" aria-modal="true">
@@ -590,8 +590,139 @@
       </section>
     </div>
 
+    <!-- NEW: Start Consultation / Create Medical Record Modal -->
+    <div class="appointment-modal" id="appointmentConsultationModal" hidden>
+      <div class="appointment-modal-backdrop" data-close-consultation-modal></div>
+      <section class="appointment-modal-dialog appointment-modal-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="consultationModalTitle">
+        <div class="appointment-modal-heading">
+          <div>
+            <span id="consultationModalSubtitle">Clinical Encounter &amp; Medical Record</span>
+            <h2 id="consultationModalTitle">Patient Consultation</h2>
+          </div>
+          <button type="button" aria-label="Close" data-close-consultation-modal>
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <form method="POST" id="appointmentConsultationForm" class="appointment-modal-form">
+          @csrf
+
+          <!-- 1. Vital Signs (vital_signs) -->
+          <div class="consultation-section">
+            <div class="consultation-section-header">
+              <h4><i class="fa-solid fa-heart-pulse"></i> Vital Signs</h4>
+            </div>
+            <div class="consultation-grid-4">
+              <label>
+                <span>Blood Pressure</span>
+                <input type="text" name="blood_pressure" placeholder="0/00" />
+              </label>
+              <label>
+                <span>Temperature (°C)</span>
+                <input type="number" step="0.1" name="temperature" placeholder="0.00" />
+              </label>
+              <label>
+                <span>Heart Rate (bpm)</span>
+                <input type="number" name="heart_rate" placeholder="00" />
+              </label>
+              <label>
+                <span>Weight (kg)</span>
+                <input type="number" step="0.1" name="weight_kg" placeholder="0.00" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 2. Medical Record (medical_records) -->
+          <div class="consultation-section">
+            <div class="consultation-section-header">
+              <h4><i class="fa-solid fa-stethoscope"></i> Clinical Assessment</h4>
+            </div>
+            <label>
+              <span>Diagnosis *</span>
+              <textarea name="diagnosis" rows="2" required placeholder="Enter primary diagnosis..."></textarea>
+            </label>
+            <label>
+              <span>Treatment Notes *</span>
+              <textarea name="treatment_notes" rows="3" required placeholder="Enter clinical findings, treatment plan, and instructions..."></textarea>
+            </label>
+            <div class="consultation-grid-2">
+              <label>
+                <span>Follow-up Date (Optional)</span>
+                <input type="date" name="follow_up_date" min="{{ now()->format('Y-m-d') }}" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 3. Prescriptions (prescriptions) -->
+          <div class="consultation-section">
+            <div class="consultation-section-header">
+              <h4><i class="fa-solid fa-pills"></i> Prescriptions (Optional)</h4>
+              <button type="button" class="btn-mini-add" id="addPrescriptionRowBtn">
+                <i class="fa-solid fa-plus"></i> Add Medicine
+              </button>
+            </div>
+            <div id="prescriptionRowsContainer">
+              <div class="consultation-repeater-row">
+                <label>
+                  <span>Medication Name</span>
+                  <input type="text" name="prescriptions[0][medication_name]" placeholder="e.g. Medication 00mg" />
+                </label>
+                <label>
+                  <span>Dosage</span>
+                  <input type="text" name="prescriptions[0][dosage]" placeholder="0 table" />
+                </label>
+                <label>
+                  <span>Frequency</span>
+                  <input type="text" name="prescriptions[0][frequency]" placeholder="daily" />
+                </label>
+                <label>
+                  <span>End Date</span>
+                  <input type="date" name="prescriptions[0][end_date]" min="{{ now()->format('Y-m-d') }}" />
+                </label>
+                <button type="button" class="btn-mini-remove" data-remove-row title="Remove">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Lab Tests (lab_tests) -->
+          <div class="consultation-section">
+            <div class="consultation-section-header">
+              <h4><i class="fa-solid fa-flask"></i> Lab Tests Order (Optional)</h4>
+              <button type="button" class="btn-mini-add" id="addLabTestRowBtn">
+                <i class="fa-solid fa-plus"></i> Add Lab Test
+              </button>
+            </div>
+            <div id="labTestRowsContainer">
+              <div class="consultation-lab-row">
+                <label>
+                  <span>Test Name</span>
+                  <input type="text" name="lab_tests[0][test_name]" placeholder="e.g. Complete Blood Count (CBC)" />
+                </label>
+                <label>
+                  <span>Test Date</span>
+                  <input type="date" name="lab_tests[0][test_date]" value="{{ now()->format('Y-m-d') }}" />
+                </label>
+                <button type="button" class="btn-mini-remove" data-remove-row title="Remove">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="appointment-modal-actions">
+            <button type="button" class="appointment-secondary-button" data-close-consultation-modal>Cancel</button>
+            <button type="submit" class="appointment-primary-button">
+              <i class="fa-solid fa-check"></i> Save Medical Record &amp; Complete
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
     <script src="{{ asset('assets/script/dark_mode.js') }}" type="module"></script>
     <script src="{{ asset('assets/script/menu_dashboard.js') }}"></script>
-    <script src="{{ asset('assets/script/doctor_appointments.js') }}"></script>
+    <script src="{{ asset('assets/script/doctor/doctor_appointments.js') }}?v={{ time() }}"></script>
   </body>
 </html>

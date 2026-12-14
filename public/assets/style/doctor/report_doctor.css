@@ -1,0 +1,159 @@
+.simple-report {
+    padding: 24px;
+}
+.simple-report__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+.simple-report__header h1 {
+    margin: 0;
+    font-size: 1.65rem;
+    color: #111827;
+}
+.simple-report__header p {
+    margin: 4px 0 0;
+    color: #6b7280;
+    font-size: 0.92rem;
+}
+.simple-report__month-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 8px 14px;
+    color: #374151;
+}
+.simple-report__month-select select {
+    border: none;
+    background: transparent;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #111827;
+    cursor: pointer;
+    outline: none;
+}
+
+/* 3 KPI Cards */
+.simple-report__kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 22px;
+}
+.simple-kpi-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px 22px;
+}
+.simple-kpi-card__top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #374151;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+}
+.simple-kpi-card__top i {
+    color: #2563eb;
+    font-size: 1.05rem;
+}
+.simple-kpi-card strong {
+    display: block;
+    font-size: 1.9rem;
+    color: #111827;
+    line-height: 1.2;
+    margin-bottom: 6px;
+}
+.simple-kpi-card span {
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+/* Top Diagnoses Card */
+.simple-report__card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 22px;
+}
+.simple-report__card h2 {
+    margin: 0 0 18px;
+    font-size: 1.1rem;
+    color: #111827;
+}
+.diag-row {
+    margin-bottom: 16px;
+}
+.diag-row:last-child {
+    margin-bottom: 0;
+}
+.diag-row__label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.92rem;
+    margin-bottom: 6px;
+}
+.diag-row__label span:first-child {
+    font-weight: 600;
+    color: #1f2937;
+}
+.diag-row__label span:last-child {
+    color: #4b5563;
+    font-weight: 500;
+}
+.diag-row__track {
+    width: 100%;
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+}
+.diag-row__fill {
+    height: 100%;
+    background: #2563eb;
+    border-radius: 999px;
+}
+
+/* Recent Consultations Table */
+.simple-report__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+.simple-report__table th {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #374151;
+    font-weight: 600;
+}
+.simple-report__table td {
+    padding: 14px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #1f2937;
+}
+.simple-report__table tr:last-child td {
+    border-bottom: none;
+}
+.lab-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.lab-pill.is-completed {
+    background: #dcfce7;
+    color: #166534;
+}
+.lab-pill.is-pending {
+    background: #fef3c7;
+    color: #92400e;
+}

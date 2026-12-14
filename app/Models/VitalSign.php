@@ -12,6 +12,7 @@ class VitalSign extends Model
     protected $fillable = [
         'patient_id',
         'staff_id',
+        'record_id',
         'temperature',
         'blood_pressure',
         'heart_rate',
@@ -24,17 +25,16 @@ class VitalSign extends Model
 
     public function patient()
     {
-        return $this->belongsTo(
-            Patient::class,
-            'patient_id'
-        );
+        return $this->belongsTo(Patient::class, 'patient_id');
     }
 
     public function staff()
     {
-        return $this->belongsTo(
-            User::class,
-            'staff_id'
-        );
+        return $this->belongsTo(User::class, 'staff_id');
+    }
+
+    public function vitalSigns()
+    {
+        return $this->belongsTo(VitalSign::class, 'record_id', '_id');
     }
 }

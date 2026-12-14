@@ -11,12 +11,9 @@
     <link rel="stylesheet" href="{{ asset("assets/style/dashboard/list_page.css") }}">
     <link rel="stylesheet" href="{{ asset("assets/style/dashboard/theme_dashboard.css") }}">
     <link rel="stylesheet" href="{{ asset("assets/style/dashboard/add.css") }}">
+    <link rel="stylesheet" href="{{ asset("assets/style/doctor/patient_directory.css") }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
-    />
-    <title>Document</title>
+    <title>My Patients | CarePlus</title>
   </head>
 
   <body class="admin-dashboard doctor-dashboard">
@@ -45,7 +42,7 @@
 
             <div class="aside-head">
                 <div class="upper-head">
-                    <a href="{{ route('main_doctor') }}" class="active">
+                    <a href="{{ route('main_doctor') }}">
                         <i class="fa-solid fa-house"></i>
                         Dashboard
                     </a>
@@ -61,15 +58,11 @@
                         <i class="fa-regular fa-calendar"></i>
                         Work Schedule
                     </a>
-                    <a href="prescription_doctor.html">
+                    <a href="{{ route('prescription_doctor') }}">
                         <i class="fa-solid fa-file-prescription"></i>
                         Prescriptions
                     </a>
-                    <a href="history_doctor.html">
-                        <i class="fa-solid fa-file-medical"></i>
-                        History
-                    </a>
-                    <a href="settings.html">
+                     <a href="{{ route('reports_doctor') }}">
                         <i class="fa-regular fa-clipboard"></i>
                         Reports
                     </a>
@@ -83,7 +76,7 @@
                         <p>{{ $doctorName }}</p>
                     </div>
 
-                    <a href="http://">
+                    <a href="#">
                         <i class="fa-regular fa-circle-question"></i>
                         Support
                     </a>
@@ -98,6 +91,7 @@
                 </div>
             </div>
         </aside>
+
         <main class="main">
             <!-- Header -->
             <div class="header">
@@ -112,176 +106,316 @@
                     <button class="header-action" type="button" aria-label="Settings" title="Settings">
                         <i class="fa-solid fa-gear"></i>
                     </button>
-                    <!-- Dark Mode -->
                     <div class="mode-icon">
                         <i id="theme-toggle" class="fa-regular fa-moon"></i>
                     </div>
-                    <!-- Notification -->
                     <div class="notification">
                         <i class="fa-solid fa-bell"></i>
                         <span class="dot"></span>
                     </div>
-                    <!-- Profile -->
                     <div class="profile">
                         <span class="profile-initial">
-                            {{ strtoupper(substr(auth('admin')->user()->name ?? 'A', 0, 1)) }}
+                            {{ strtoupper(substr(auth('admin')->user()->name ?? $doctorName, 0, 1)) }}
                         </span>
                         <div class="info-name">
-                            <h4>{{ auth('admin')->user()->name ?? 'Administrator' }}</h4>
+                            <h4>{{ auth('admin')->user()->name ?? $doctorName }}</h4>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- container -->
-            <section class="title-contain">
-                <div class="title">
-                    <h4>NEW APPOINTMENT</h4>
-                    <h4>COMPLETED APPOINTMENTS</h4>
-                </div>
-                {{-- <div class="btn-add-appointment">
-                    @if ($doctor->hasPermission('create_appointment'))
-                        <button type="button" data-open-appointment-modal>
-                            <i class="fa-solid fa-plus"></i>
-                            New Appointment
-                        </button>
-                  @endif
-                </div> --}}
-            </section>
-
+            <!-- contain -->
             @if (session('success'))
                 <div class="doctor-appointment-message doctor-appointment-message--success" role="status">
                     {{ session('success') }}
                 </div>
             @endif
-            @if (!$doctor->hasPermission('create_appointment'))
-                <div class="doctor-appointment-message" role="status">
-                    Your account does not have permission to create appointments. Please contact an administrator.
-                </div>
-            @endif
 
-            <section class="filter">
-                <div class="search-appoint">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" placeholder="Search" />
+            <section class="doctor-patient-directory" data-patient-directory>
+              <header class="doctor-patient-directory__heading">
+                <div>
+                  <h1>My Patients</h1>
+                  <p>Patients currently under your care, most recent visit first.</p>
                 </div>
+                @if ($doctor->hasPermission('create_appointment'))
+                  <button class="doctor-patient-directory__add-button" type="button" data-open-appointment-modal>
+                    <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                    Add Patient
+                  </button>
+                @endif
+              </header>
 
-                <div class="date-filter">
-                    <input type="text" placeholder="Filter by Date" />
-                    <i class="fa-regular fa-calendar"></i>
-                </div>
+              <form class="doctor-patient-directory__filters" data-patient-filters>
+                <label class="doctor-patient-directory__search">
+                  <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                  <input type="search" placeholder="Search by name, phone, or ID..." aria-label="Search patients" data-patient-search>
+                </label>
+
+                <label class="doctor-patient-directory__select">
+                  <span class="sr-only">Filter by gender</span>
+                  <select aria-label="Filter by gender" data-gender-filter>
+                    <option value="">All Gender</option>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </label>
+
+                <label class="doctor-patient-directory__select">
+                  <span class="sr-only">Filter by age</span>
+                  <select aria-label="Filter by age" data-age-filter>
+                    <option value="">All Age</option>
+                    <option value="0-17">Under 18</option>
+                    <option value="18-29">18–29</option>
+                    <option value="30-44">30–44</option>
+                    <option value="45-120">45+</option>
+                  </select>
+                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </label>
+
+                <label class="doctor-patient-directory__select">
+                  <span class="sr-only">Filter by status</span>
+                  <select aria-label="Filter by status" data-status-filter>
+                    <option value="">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </label>
+
+                <button class="doctor-patient-directory__filter-button" type="submit">
+                  <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                  Filter
+                </button>
+                <button class="doctor-patient-directory__clear-button" type="reset">
+                  <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                  Clear
+                </button>
+              </form>
+
+              <div class="doctor-patient-directory__table-wrap">
+                <table class="doctor-patient-directory__table">
+                  <thead>
+                    <tr>
+                      <th scope="col">#</th>
+                      <th scope="col">Patient Info</th>
+                      <th scope="col">Gender</th>
+                      <th scope="col">Age</th>
+                      <th scope="col">Phone</th>
+                      <th scope="col">Last Visit</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @forelse ($patients as $patient)
+                        @php
+                          $patientId = $patient->getKey();
+                          $patientAccount = $patient->user;
+                          $patientName = $patient->full_name ?: $patientAccount?->name ?: 'Patient';
+                          $patientPhone = $patient->phone ?: $patientAccount?->mobile;
+                          $patientGender = $patientAccount?->gender ?: $patient->gender;
+                          $birthDate = $patient->date_of_birth ?? $patient->dob ?? $patientAccount?->date_of_birth;
+                          $patientAge = $birthDate ? \Illuminate\Support\Carbon::parse($birthDate)->age : null;
+                          $patientImage = $patientAccount?->image;
+                          $patientCode = 'PID-' . str_pad((string) $patientId, 4, '0', STR_PAD_LEFT);
+                          $lastVisitAppointment = $appointments->first(function ($appointment) use ($patientId) {
+                            return (string) $appointment->patient_id === (string) $patientId
+                              && $appointment->appointment_date
+                              && $appointment->appointment_date->lte(now());
+                          });
+                          $lastVisit = $lastVisitAppointment?->appointment_date;
+                          $patientStatus = strtolower($patientAccount?->status ?? '') === 'active' ? 'active' : 'inactive';
+
+                          // Serialize ERD relationships for View & History Modals
+                          $emergency = $patient->emergencyContacts?->first();
+                          $historyBg = $patient->medicalHistory instanceof \Illuminate\Support\Collection
+                              ? $patient->medicalHistory->first()
+                              : $patient->medicalHistory;
+                          $latestVital = $patient->vitalSigns?->first();
+                          $latestWeight = $latestVital?->weight ?? $latestVital?->weight_kg;
+
+                          $patientPayload = [
+                            'id'         => $patientCode,
+                            'fullName'   => $patientName,
+                            'gender'     => $patientGender ?: 'Not provided',
+                            'age'        => $patientAge !== null ? $patientAge . ' yrs' : 'N/A',
+                            'dob'        => $birthDate ? \Illuminate\Support\Carbon::parse($birthDate)->format('M j, Y') : 'Not provided',
+                            'bloodGroup' => $patient->blood_group ?: 'Not provided',
+                            'phone'      => $patientPhone ?: 'Not provided',
+                            'address'    => $patient->address ?: 'Not provided',
+                            'registered' => $patient->created_at ? \Illuminate\Support\Carbon::parse($patient->created_at)->format('M j, Y') : 'N/A',
+                            'emergency'  => [
+                              'name'         => $emergency->contact_name ?? 'Not provided',
+                              'relationship' => $emergency->relationship ?? 'N/A',
+                              'phone'        => $emergency->contact_phone ?? 'N/A',
+                            ],
+                            'baseline'   => [
+                              'pastDiseases'      => $historyBg->past_diseases ?? 'None',
+                              'previousSurgeries' => $historyBg->previous_surgeries ?? 'None',
+                              'allergies'         => $historyBg->allergies ?? 'None',
+                              'chronicConditions' => $historyBg->chronic_conditions ?? 'None',
+                              'lastUpdated'       => $historyBg?->last_updated
+                                ? \Illuminate\Support\Carbon::parse($historyBg->last_updated)->format('M j, Y')
+                                : 'N/A',
+                            ],
+                            'latestVital' => $latestVital ? [
+                              'bp'         => $latestVital->blood_pressure ?? '—',
+                              'temp'       => $latestVital->temperature ? $latestVital->temperature . ' °C' : '—',
+                              'hr'         => $latestVital->heart_rate ? $latestVital->heart_rate . ' bpm' : '—',
+                              'weight'     => $latestWeight ? $latestWeight . ' kg' : '—',
+                              'recordedAt' => $latestVital->recorded_at
+                                ? \Illuminate\Support\Carbon::parse($latestVital->recorded_at)->format('M j, Y')
+                                : '',
+                            ] : null,
+                            'records' => ($patient->medicalRecords ?? collect())->map(function ($rec) {
+                              $vital = $rec->vitalSigns?->first();
+                              $vitalWeight = $vital?->weight ?? $vital?->weight_kg;
+                              $inv = $rec->invoice;
+                              $pay = $inv?->payments?->first();
+
+                              return [
+                                'recordId'       => 'REC-' . $rec->getKey(),
+                                'visitDate'      => $rec->visit_date ? \Illuminate\Support\Carbon::parse($rec->visit_date)->format('M j, Y h:i A') : 'N/A',
+                                'doctor'         => $rec->staff->full_name ?? $rec->staff->name ?? 'Doctor',
+                                'diagnosis'      => $rec->diagnosis ?? 'No diagnosis',
+                                'treatmentNotes' => $rec->treatment_notes ?? 'No notes',
+                                'followUpDate'   => $rec->follow_up_date ? \Illuminate\Support\Carbon::parse($rec->follow_up_date)->format('M j, Y') : null,
+                                'vitals'         => $vital ? [
+                                  'bp'     => $vital->blood_pressure ?? '—',
+                                  'temp'   => $vital->temperature ? $vital->temperature . ' °C' : '—',
+                                  'hr'     => $vital->heart_rate ? $vital->heart_rate . ' bpm' : '—',
+                                  'weight' => $vitalWeight ? $vitalWeight . ' kg' : '—',
+                                ] : null,
+                                'prescriptions'  => ($rec->prescriptions ?? collect())->map(fn ($p) => [
+                                  'name'      => $p->medication_name,
+                                  'dosage'    => $p->dosage,
+                                  'frequency' => $p->frequency,
+                                  'dates'     => trim(($p->start_date ?? '') . ($p->end_date ? ' to ' . $p->end_date : '')),
+                                ])->values(),
+                                'labTests'       => ($rec->labTests ?? collect())->map(fn ($l) => [
+                                  'name'   => $l->test_name,
+                                  'status' => $l->status ?? 'Pending',
+                                  'result' => $l->result ?? 'Awaiting result',
+                                ])->values(),
+                                'invoice'        => $inv ? [
+                                  'id'     => 'INV-' . $inv->getKey(),
+                                  'total'  => number_format((float) $inv->total_amount, 2),
+                                  'status' => $inv->payment_status ?? 'Pending',
+                                  'method' => $pay->payment_method ?? null,
+                                ] : null,
+                              ];
+                            })->values(),
+                          ];
+                        @endphp
+
+                        <tr
+                          data-patient-row
+                          data-search="{{ strtolower($patientName . ' ' . ($patientPhone ?? '') . ' ' . $patientCode) }}"
+                          data-gender="{{ strtolower($patientGender ?? '') }}"
+                          data-age="{{ $patientAge ?? '' }}"
+                          data-status="{{ $patientStatus }}"
+                        >
+                          <td class="doctor-patient-directory__number">{{ $loop->iteration }}</td>
+                          <td>
+                            <div class="doctor-patient-directory__person">
+                              @if ($patientImage)
+                                <img src="{{ asset('storage/' . ltrim(str_replace('/storage/', '', $patientImage), '/')) }}" alt="">
+                              @else
+                                <span class="doctor-patient-directory__avatar">{{ strtoupper(substr($patientName, 0, 1)) }}</span>
+                              @endif
+                              <span class="doctor-patient-directory__person-copy">
+                                <strong>{{ $patientName }}</strong>
+                                <small>{{ $patientCode }}</small>
+                              </span>
+                            </div>
+                          </td>
+                          <td><span class="doctor-patient-directory__gender doctor-patient-directory__gender--{{ strtolower($patientGender ?: 'other') }}">{{ $patientGender ?: 'Not provided' }}</span></td>
+                          <td>{{ $patientAge !== null ? $patientAge : '—' }}</td>
+                          <td class="doctor-patient-directory__phone">
+                            @if ($patientPhone)
+                              <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                              {{ $patientPhone }}
+                            @else
+                              —
+                            @endif
+                          </td>
+                          <td>{{ $lastVisit?->format('M j, Y') ?? 'No visits' }}</td>
+                          <td><span class="doctor-patient-directory__status doctor-patient-directory__status--{{ $patientStatus }}">{{ ucfirst($patientStatus) }}</span></td>
+                          <td>
+                            <div class="doctor-patient-directory__actions">
+                              <button type="button" class="doctor-patient-directory__view" data-view-patient="{{ $patientId }}" aria-label="View {{ $patientName }}">
+                                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                                View
+                              </button>
+                              <button type="button" class="doctor-patient-directory__history" data-history-patient="{{ $patientId }}" aria-label="History for {{ $patientName }}">
+                                <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                                History
+                              </button>
+                              <button type="button" class="doctor-patient-directory__more" aria-label="More actions for {{ $patientName }}">
+                                <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+                              </button>
+                            </div>
+                            <script id="patient-data-{{ $patientId }}" type="application/json">
+                              {!! json_encode($patientPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) !!}
+                            </script>
+                          </td>
+                        </tr>
+                    @empty
+                      <tr data-empty-row>
+                        <td colspan="8">No patients found.</td>
+                      </tr>
+                    @endforelse
+                    @if ($patients->isNotEmpty())
+                      <tr data-empty-row hidden>
+                        <td colspan="8">No patients match these filters.</td>
+                      </tr>
+                    @endif
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="doctor-patient-directory__footer">
+                <p data-patient-count aria-live="polite"></p>
+                <nav class="doctor-patient-directory__pagination" aria-label="Patient list pages" data-patient-pagination></nav>
+              </div>
             </section>
-
-            <div class="table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>
-                      <div class="time-header">
-                        Time
-                        <span class="sort-arrows">
-                          <i class="fa-solid fa-caret-up"></i>
-                          <i class="fa-solid fa-caret-down"></i>
-                        </span>
-                      </div>
-                    </th>
-                    <th>
-                      <div class="time-header">
-                        Date
-                        <span class="sort-arrows">
-                          <i class="fa-solid fa-caret-up"></i>
-                          <i class="fa-solid fa-caret-down"></i>
-                        </span>
-                      </div>
-                    </th>
-                    <th>
-                      <div class="time-header">
-                        Patient Name
-                        <span class="sort-arrows">
-                          <i class="fa-solid fa-caret-up"></i>
-                          <i class="fa-solid fa-caret-down"></i>
-                        </span>
-                      </div>
-                    </th>
-                    <th>
-                      <div class="time-header">
-                        Patient Age
-                        <span class="sort-arrows">
-                          <i class="fa-solid fa-caret-up"></i>
-                          <i class="fa-solid fa-caret-down"></i>
-                        </span>
-                      </div>
-                    </th>
-                    <th>
-                      <div class="time-header">
-                        Doctor
-                        <span class="sort-arrows">
-                          <i class="fa-solid fa-caret-up"></i>
-                          <i class="fa-solid fa-caret-down"></i>
-                        </span>
-                      </div>
-                    </th>
-                    <th>
-                      <div class="time-header">
-                        Status
-                        <span class="sort-arrows">
-                          <i class="fa-solid fa-caret-up"></i>
-                          <i class="fa-solid fa-caret-down"></i>
-                        </span>
-                      </div>
-                    </th>
-                    <th>
-                      <div class="time-header">
-                        Visit
-                        <span class="sort-arrows">
-                          <i class="fa-solid fa-caret-up"></i>
-                          <i class="fa-solid fa-caret-down"></i>
-                        </span>
-                      </div>
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  @forelse ($appointments as $appointment)
-                    @php
-                      $patient = $appointment->patient;
-                      $patientAccount = $patient?->user;
-                      $patientName = $patient?->full_name ?: $patientAccount?->name ?: 'Patient';
-                      $birthDate = $patient?->dob ?? $patientAccount?->date_of_birth;
-                      $patientAge = $birthDate ? \Illuminate\Support\Carbon::parse($birthDate)->age : null;
-                      $doctor = $appointment->staff;
-                      $doctorName = $doctor?->name ?: trim(($doctor?->first_name ?? '') . ' ' . ($doctor?->last_name ?? ''));
-                      $status = $appointment->status ?: 'Scheduled';
-                      $patientImage = $patientAccount?->image;
-                    @endphp
-                    <tr>
-                      <td>{{ $appointment->appointment_date?->format('h:i A') ?? 'Time not set' }}</td>
-                      <td>{{ $appointment->appointment_date?->format('d/m/Y') ?? 'Date not set' }}</td>
-                      <td>
-                        <div class="avata-user">
-                          @if ($patientImage)
-                            <img src="{{ asset('storage/' . ltrim(str_replace('/storage/', '', $patientImage), '/')) }}" alt="" />
-                          @else
-                            <span class="patient-avatar">{{ strtoupper(substr($patientName, 0, 1)) }}</span>
-                          @endif
-                          <h5>{{ $patientName }}</h5>
-                        </div>
-                      </td>
-                      <td>{{ $patientAge !== null ? $patientAge : 'Not provided' }}</td>
-                      <td>{{ $doctorName ?: 'Doctor' }}</td>
-                      <td>{{ $status }}</td>
-                      <td>{{ $appointment->purpose ?: 'Not provided' }}</td>
-                    </tr>
-                  @empty
-                    <tr>
-                      <td colspan="7" class="doctor-appointments-empty">No appointments found for your account.</td>
-                    </tr>
-                  @endforelse
-                </tbody>
-              </table>
-            </div>
         </main>
+    </div>
+
+    <!-- 1. VIEW PATIENT PROFILE MODAL (Centered) -->
+    <div class="care-patient-modal" id="patientViewModal" hidden>
+      <div class="care-patient-modal__backdrop" data-close-patient-modals></div>
+      <section class="care-patient-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="viewPatientName">
+        <div class="care-patient-modal__header">
+          <div>
+            <span id="viewPatientCode">PID-0000</span>
+            <h2 id="viewPatientName">Patient Profile</h2>
+          </div>
+          <button type="button" class="care-patient-modal__close" data-close-patient-modals aria-label="Close">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="patientViewBody"></div>
+      </section>
+    </div>
+
+    <!-- 2. PATIENT HISTORY DRAWER (Slide-over Right) -->
+    <div class="care-patient-modal care-patient-modal--drawer" id="patientHistoryModal" hidden>
+      <div class="care-patient-modal__backdrop" data-close-patient-modals></div>
+      <section class="care-patient-modal__drawer" role="dialog" aria-modal="true" aria-labelledby="historyPatientName">
+        <div class="care-patient-modal__header">
+          <div>
+            <span id="historyPatientCode">Medical Journey</span>
+            <h2 id="historyPatientName">Patient History</h2>
+          </div>
+          <button type="button" class="care-patient-modal__close" data-close-patient-modals aria-label="Close">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="patientHistoryBody"></div>
+      </section>
     </div>
 
     @if ($doctor->hasPermission('create_appointment'))
@@ -449,7 +583,11 @@
     @endif
 
     <script src="{{ asset("assets/script/doctor/patient.js") }}"></script>
+    <script src="{{ asset("assets/script/doctor/patient_directory.js") }}?v={{ time() }}"></script>
     <script src="{{ asset("assets/script/dark_mode.js") }}" type="module"></script>
     <script src="{{ asset("assets/script/menu_dashboard.js") }}"></script>
+    {{-- <script id="patient-data-{{ $patientId }}" type="application/json">
+        {!! json_encode($patientPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) !!}
+    </script> --}}
   </body>
 </html>

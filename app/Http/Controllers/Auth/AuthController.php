@@ -133,6 +133,10 @@ class AuthController extends Controller
             return redirect()->route('main_doctor');
         }
 
+        if ($user->role === 'pharmacy') {
+            return redirect()->route('main_pharmacy');
+        }
+
         if ($user->role === 'patient') {
             $intendedUrl = $request->session()->pull('url.intended');
             return redirect()->to($intendedUrl ?: route('home'));

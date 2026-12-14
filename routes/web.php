@@ -2,7 +2,13 @@
 
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Doctor\DoctorAppointmentController;
+use App\Http\Controllers\Doctor\DoctorDashboardController;
+use App\Http\Controllers\Doctor\DoctorPatientController;
+use App\Http\Controllers\Doctor\DoctorPrescriptionController;
+use App\Http\Controllers\Doctor\DoctorReportController;
 use App\Http\Controllers\Doctor\DoctorScheduleController;
+use App\Http\Controllers\Pharmacy\PharmacyDashboardController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -327,15 +333,34 @@ Route::middleware(['auth:admin'])->group(function() {
 Route::middleware(['auth'])->group(function() {
     Route::middleware(['role:doctor'])->group(function () {
 
+        Route::get('/main_doctor', [DoctorDashboardController::class, 'index'])->name('main_doctor');
+
+        /// schedules
         Route::get('/doctor/work-schedules', [DoctorScheduleController::class, 'index'])
             ->name('doctor_schedules.index');
         Route::get('/doctor/work-schedules/data', [DoctorScheduleController::class, 'data'])
             ->name('doctor_schedules.data');
         Route::put('/doctor/work-schedules', [DoctorScheduleController::class, 'store'])
             ->name('doctor_schedules.store');
-
         Route::put('/doctor/profile', [StaffController::class, 'updateProfile'])
             ->name('doctor.profile.update');
+
+        Route::get('/reports_doctor', [DoctorReportController::class, 'index'])->name('reports_doctor');
+
+        Route::get('/prescription_doctor', [DoctorPrescriptionController::class, 'index'])->name('prescription_doctor');
+
+        Route::post('/prescription_doctor/store', [DoctorPrescriptionController::class, 'store'])->name('prescription_doctor.store');
+
+        Route::post('/appointments/{appointment}/confirm', [DoctorAppointmentController::class, 'confirm'])->name('appointments.confirm');
+        Route::post('/appointments/{appointment}/check-in', [DoctorAppointmentController::class, 'checkIn'])->name('appointments.check-in');
+        Route::put('/appointments/{appointment}/reschedule', [DoctorAppointmentController::class, 'reschedule'])->name('appointments.reschedule');
+        Route::post('/appointments/{appointment}/notes', [DoctorAppointmentController::class, 'notes'])->name('appointments.notes');
+        Route::post('/appointments/{appointment}/cancel', [DoctorAppointmentController::class, 'cancel'])->name('appointments.cancel');
+        Route::post('/appointments/{appointment}/complete', [DoctorAppointmentController::class, 'complete'])->name('appointments.complete');
+
+        // NEW: Create Medical Record during consultation
+        Route::post('/appointments/{appointment}/medical-record', [DoctorAppointmentController::class, 'storeMedicalRecord'])
+            ->name('appointments.medical-record');
 
         Route::get('/appointment_doctor', function () {
             $doctor = auth('web')->user();
@@ -484,103 +509,9 @@ Route::middleware(['auth'])->group(function() {
             return back()->with('success', 'Appointment rescheduled successfully.');
         })->name('doctor.appointments.reschedule');
 
-        Route::get('/doctor', function () {
-            $user = auth('web')->user();
-            $canReadAppointments = $user->hasPermission('read_appointment');
-            $today = now()->startOfDay();
-            $tomorrow = $today->copy()->addDay();
-            $recentCutoff = now();
-
-            $appointments = $canReadAppointments
-                ? $user->appointment()
-                    ->with('patient')
-                    ->orderBy('appointment_date', 'asc')
-                    ->take(5)
-                    ->get()
-                : collect();
-
-            $monthStart = now()->startOfMonth();
-            $nextMonth = $monthStart->copy()->addMonth();
-            $monthlyAppointments = $canReadAppointments
-                ? $user->appointment()
-                    ->with('patient')
-                    ->where(function ($query) use ($monthStart, $nextMonth) {
-                        $query->where(function ($dateQuery) use ($monthStart, $nextMonth) {
-                            $dateQuery->where('appointment_date', '>=', $monthStart)
-                                ->where('appointment_date', '<', $nextMonth);
-                        })->orWhere(function ($dateQuery) use ($monthStart, $nextMonth) {
-                            $dateQuery->where('appointment_date', '>=', $monthStart->format('Y-m-d H:i:s'))
-                                ->where('appointment_date', '<', $nextMonth->format('Y-m-d H:i:s'));
-                        });
-                    })
-                    ->orderBy('appointment_date', 'asc')
-                    ->get()
-                : collect();
-
-            $recentAppointments = $canReadAppointments
-                ? $user->appointment()
-                    ->with('patient')
-                    ->where(function ($query) use ($recentCutoff) {
-                        $query->where('appointment_date', '<=', $recentCutoff)
-                            ->orWhere('appointment_date', '<=', $recentCutoff->format('Y-m-d H:i:s'));
-                    })
-                    ->orderBy('appointment_date', 'desc')
-                    ->take(4)
-                    ->get()
-                : collect();
-
-            $totalPatients = $canReadAppointments
-                ? $user->appointment()
-                ->whereNotNull('patient_id')
-                ->get(['patient_id'])
-                ->pluck('patient_id')
-                ->map(fn ($patientId) => (string) $patientId)
-                ->unique()
-                ->count()
-                : null ;
-
-            $totalAppointment = $canReadAppointments
-                ? $user->appointment()
-                    ->where(function ($query) use ($today, $tomorrow) {
-                        $query->where(function ($dateQuery) use ($today, $tomorrow) {
-                            $dateQuery->where('appointment_date', '>=', $today)
-                                ->where('appointment_date', '<', $tomorrow);
-                        })->orWhere(function ($dateQuery) use ($today, $tomorrow) {
-                            $dateQuery->where('appointment_date', '>=', $today->format('Y-m-d H:i:s'))
-                                ->where('appointment_date', '<', $tomorrow->format('Y-m-d H:i:s'));
-                        });
-                    })
-                    ->count()
-                : 0;
-            $departments = Department::all();
-            $departmentsById = $departments->keyBy(
-                fn ($department) => (string) $department->getKey()
-            );
-
-            return view('dashboard.doctor.main_doctor', compact(
-                'totalPatients',
-                'totalAppointment',
-                'appointments',
-                'monthlyAppointments',
-                'recentAppointments',
-                'canReadAppointments',
-                'departments',
-                'departmentsById'
-            ));
-        })->name('main_doctor');
-
-        Route::get('/patient_doctor', function () {
-            $doctor = auth('web')->user();
-            $patients = Patient::with('user')
-                ->orderBy('full_name')
-                ->get();
-            $appointments = $doctor->appointment()
-                ->with(['patient.user', 'staff'])
-                ->orderBy('appointment_date', 'desc')
-                ->get();
-
-            return view('dashboard.doctor.patient_doctor', compact('patients', 'appointments'));
-        })->middleware('permission:read_patient')->name('patient_doctor');
+        Route::get('/patient_doctor', [DoctorPatientController::class, 'index'])
+            ->middleware('permission:read_patient')
+            ->name('patient_doctor');
 
         Route::post('/patient_doctor', function (Request $request, DoctorScheduleAvailability $availability) {
             $validated = $request->validate([
@@ -659,6 +590,43 @@ Route::middleware(['auth'])->group(function() {
                 ->with('success', 'Appointment created successfully.');
         })->middleware('permission:create_appointment')->name('patient_doctor.store');
 
+
     });
 
+});
+
+
+// Phamacy
+
+Route::middleware(['auth'])->group(function() {
+    Route::middleware(['role:pharmacy'])->group(function () {
+
+        // 1. Pharmacy Dashboard Overview
+        Route::get('/main_pharmacy', [PharmacyDashboardController::class, 'index'])
+            ->name('main_pharmacy');
+
+        // // 2. Prescription Queue & Dispensing
+        // Route::get('/prescriptions', [PrescriptionQueueController::class, 'index'])
+        //     ->name('prescriptions.index');
+        // Route::get('/prescriptions/{id}', [PrescriptionQueueController::class, 'show'])
+        //     ->name('prescriptions.show');
+        // Route::post('/prescriptions/{id}/dispense', [PrescriptionQueueController::class, 'dispense'])
+        //     ->name('prescriptions.dispense');
+
+        // // 3. Medicine Inventory & Restocking
+        // Route::get('/inventory', [MedicineInventoryController::class, 'index'])
+        //     ->name('inventory.index');
+        // Route::post('/inventory', [MedicineInventoryController::class, 'store'])
+        //     ->name('inventory.store');
+        // Route::patch('/inventory/{id}/restock', [MedicineInventoryController::class, 'restock'])
+        //     ->name('inventory.restock');
+
+        // // 4. Stock Alerts & Expiry Watchlist
+        // Route::get('/alerts', [MedicineInventoryController::class, 'alerts'])
+        //     ->name('alerts.index');
+
+        // // 5. Dispensing History
+        // Route::get('/history', [PrescriptionQueueController::class, 'history'])
+        //     ->name('history.index');
+    });
 });

@@ -55,15 +55,11 @@
                             <i class="fa-regular fa-calendar" aria-hidden="true"></i>
                             Work Schedule
                         </a>
-                        <a href="prescription_doctor.html">
+                        <a href="{{ route('prescription_doctor') }}">
                             <i class="fa-solid fa-file-prescription" aria-hidden="true"></i>
                             Prescriptions
                         </a>
-                        <a href="history_doctor.html">
-                            <i class="fa-solid fa-file-medical" aria-hidden="true"></i>
-                            History
-                        </a>
-                        <a href="settings.html">
+                        <a href="{{ route('reports_doctor') }}">
                             <i class="fa-regular fa-clipboard" aria-hidden="true"></i>
                             Reports
                         </a>
