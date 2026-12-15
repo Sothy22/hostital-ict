@@ -50,7 +50,7 @@
                         <i class="fa-solid fa-users"></i>
                         Appointments
                     </a>
-                    <a href="{{ route('patient_doctor') }}">
+                    <a href="{{ route('patient_doctor') }}" class="active">
                         <i class="fa-solid fa-calendar"></i>
                         Patients
                     </a>
@@ -100,26 +100,20 @@
                     <input type="search" placeholder="Search" aria-label="Search dashboard" />
                 </div>
                 <div class="right-header">
-                    <button class="header-action" type="button" aria-label="Documents" title="Documents">
-                        <i class="fa-regular fa-copy"></i>
-                    </button>
-                    <button class="header-action" type="button" aria-label="Settings" title="Settings">
-                        <i class="fa-solid fa-gear"></i>
-                    </button>
-                    <div class="mode-icon">
-                        <i id="theme-toggle" class="fa-regular fa-moon"></i>
-                    </div>
                     <div class="notification">
-                        <i class="fa-solid fa-bell"></i>
-                        <span class="dot"></span>
+                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
                     </div>
+
+                    <div class="mode-icon">
+                        <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
+                    </div>
+
                     <div class="profile">
-                        <span class="profile-initial">
-                            {{ strtoupper(substr(auth('admin')->user()->name ?? $doctorName, 0, 1)) }}
-                        </span>
-                        <div class="info-name">
-                            <h4>{{ auth('admin')->user()->name ?? $doctorName }}</h4>
-                        </div>
+                      <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
+                      <div class="info-name">
+                        <h4>{{ $doctorName }}</h4>
+                        <span>Doctor</span>
+                      </div>
                     </div>
                 </div>
             </div>

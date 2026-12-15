@@ -113,12 +113,6 @@
 
             <!-- right -->
             <div class="right-header">
-              <button class="header-action" type="button" aria-label="Documents" title="Documents">
-                <i class="fa-regular fa-copy"></i>
-              </button>
-              <button class="header-action" type="button" aria-label="Settings" title="Settings">
-                <i class="fa-solid fa-gear"></i>
-              </button>
               <div class="right-header">
                 <i id="theme-toggle" class="fa-regular fa-moon"></i>
               </div>
@@ -126,11 +120,13 @@
                 <i class="fa-solid fa-bell"></i>
                 <span class="dot"></span>
               </div>
-              <div class="profile">
-                <span class="profile-initial">
-                  {{ strtoupper(substr(auth('admin')->user()->name ?? 'A', 0, 1)) }}
-                </span>
-              </div>
+                <div class="profile">
+                    <span class="profile-initial">{{ strtoupper(substr(auth('admin')->user()->name ?? 'A', 0, 1)) }}</span>
+                    <div class="info-name">
+                      <h4>{{ auth('admin')->user()->name ?? 'Administrator' }}</h4>
+                      <span>Admin</span>
+                    </div>
+                </div>
             </div>
           </div>
 

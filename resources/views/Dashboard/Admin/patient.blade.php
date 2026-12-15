@@ -92,12 +92,6 @@
                     <input type="search" placeholder="Search" aria-label="Search dashboard" />
                 </div>
                 <div class="right-header">
-                    <button class="header-action" type="button" aria-label="Documents" title="Documents">
-                        <i class="fa-regular fa-copy"></i>
-                    </button>
-                    <button class="header-action" type="button" aria-label="Settings" title="Settings">
-                        <i class="fa-solid fa-gear"></i>
-                    </button>
                     <!-- Dark Mode -->
                     <div class="header-action">
                         <i id="theme-toggle" class="fa-regular fa-moon"></i>
@@ -109,11 +103,10 @@
                     </div>
                     <!-- Profile -->
                     <div class="profile">
-                        <span class="profile-initial">
-                            {{ strtoupper(substr(auth('admin')->user()->name ?? 'A', 0, 1)) }}
-                        </span>
+                        <span class="profile-initial">{{ strtoupper(substr(auth('admin')->user()->name ?? 'A', 0, 1)) }}</span>
                         <div class="info-name">
-                            <h4>{{ auth('admin')->user()->name ?? 'Administrator' }}</h4>
+                          <h4>{{ auth('admin')->user()->name ?? 'Administrator' }}</h4>
+                          <span>Admin</span>
                         </div>
                     </div>
                 </div>

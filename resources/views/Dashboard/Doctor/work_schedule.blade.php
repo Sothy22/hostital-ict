@@ -97,25 +97,21 @@
                     </div>
 
                     <div class="right-header">
-                        <button class="header-action" type="button" aria-label="Documents" title="Documents">
-                            <i class="fa-regular fa-copy" aria-hidden="true"></i>
-                        </button>
-                        <button class="header-action" type="button" aria-label="Settings" title="Settings">
-                            <i class="fa-solid fa-gear" aria-hidden="true"></i>
-                        </button>
+                        <div class="notification">
+                            <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                        </div>
+
                         <div class="mode-icon">
                             <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
                         </div>
-                        <div class="notification">
-                            <i class="fa-solid fa-bell" aria-hidden="true"></i>
-                            <span class="dot"></span>
+
+                        <div class="profile">
+                          <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
+                          <div class="info-name">
+                            <h4>{{ $doctorName }}</h4>
+                            <span>Doctor</span>
+                          </div>
                         </div>
-                        <button class="profile profile-trigger" type="button" data-open-profile aria-label="Edit doctor profile">
-                            <span class="profile-initial">{{ $doctorInitial }}</span>
-                            <div class="info-name">
-                                <h4>{{ $doctorName }}</h4>
-                            </div>
-                        </button>
                     </div>
                 </header>
 

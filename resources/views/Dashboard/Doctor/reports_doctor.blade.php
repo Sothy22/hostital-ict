@@ -36,7 +36,7 @@
 
         <div class="aside-head">
           <div class="upper-head">
-            <a href="{{ route('main_doctor') }}" class="active">
+            <a href="{{ route('main_doctor') }}">
               <i class="fa-solid fa-house"></i>
               Dashboard
             </a>
@@ -56,7 +56,7 @@
               <i class="fa-solid fa-file-prescription"></i>
               Prescriptions
             </a>
-            <a href="{{ route('reports_doctor') }}">
+            <a href="{{ route('reports_doctor') }}"  class="active">
               <i class="fa-regular fa-clipboard"></i>
               Reports
             </a>
@@ -94,13 +94,20 @@
             <input type="search" placeholder="Search" aria-label="Search dashboard" />
           </div>
           <div class="right-header">
-            <button class="header-action" type="button"><i class="fa-regular fa-copy"></i></button>
-            <button class="header-action" type="button"><i class="fa-solid fa-gear"></i></button>
-            <div class="mode-icon"><i id="theme-toggle" class="fa-regular fa-moon"></i></div>
-            <div class="notification"><i class="fa-solid fa-bell"></i><span class="dot"></span></div>
+            <div class="notification">
+                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+            </div>
+
+            <div class="mode-icon">
+                <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
+            </div>
+
             <div class="profile">
               <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
-              <div class="info-name"><h4>{{ $doctorName }}</h4></div>
+              <div class="info-name">
+                <h4>{{ $doctorName }}</h4>
+                <span>Doctor</span>
+              </div>
             </div>
           </div>
         </div>

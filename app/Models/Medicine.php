@@ -11,17 +11,22 @@ class Medicine extends Model
 
     protected $fillable = [
         'name',
+        'generic_name',
         'category',
         'dosage_form',
-        'unit_price',
+        'strength',
+        'batch_number',
         'stock_quantity',
+        'reorder_level',
+        'unit_price',
         'expiry_date',
-        'description',
+        'supplier_name',
     ];
 
     protected $casts = [
         'stock_quantity' => 'integer',
-        'unit_price'     => 'float',
-        'expiry_date'    => 'datetime',
+        'reorder_level' => 'integer',
+        'unit_price' => 'float',
+        'expiry_date' => 'date',
     ];
 }

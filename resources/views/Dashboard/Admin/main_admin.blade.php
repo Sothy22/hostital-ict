@@ -16,6 +16,15 @@
     </head>
 
     <body class="admin-dashboard">
+        @php
+            $adminUser = auth('admin')->user();
+            $adminName = trim((string) ($adminUser->name
+                ?? trim(($adminUser->first_name ?? '') . ' ' . ($adminUser->last_name ?? ''))
+                ?? 'Administrator'));
+            $adminName = $adminName !== '' ? $adminName : 'Administrator';
+            $adminInitial = strtoupper(substr($adminName, 0, 1));
+        @endphp
+
         <div class="container">
             <!-- Sidebar -->
             <aside class="aside" id="adminSidebar">
@@ -76,9 +85,9 @@
                     <div class="under-head">
                         <div class="avatar-user">
                             <div class="avatar-user-photo admin-initial">
-                                {{ strtoupper(substr(auth('admin')->user()->name ?? 'A', 0, 1)) }}
+                                {{ $adminInitial }}
                             </div>
-                            <p>{{ auth('admin')->user()->name ?? 'Administrator' }}</p>
+                            <p>{{ $adminName }}</p>
                         </div>
 
                         <a href="{{ route('contact') }}">
@@ -111,32 +120,21 @@
                     </div>
 
                     <div class="right-header">
-                        <button class="header-action" type="button" aria-label="Documents" title="Documents">
-                            <i class="fa-regular fa-copy"></i>
-                        </button>
-
-                        <button class="header-action" type="button" aria-label="Settings" title="Settings">
-                            <i class="fa-solid fa-gear"></i>
-                        </button>
-
                         <!-- Dark Mode -->
                         <div class="header-action">
                             <i id="theme-toggle" class="fa-regular fa-moon"></i>
                         </div>
-
                         <!-- Notification -->
                         <div class="header-action">
                             <i class="fa-solid fa-bell"></i>
                             <span class="dot"></span>
                         </div>
-
                         <!-- Profile -->
                         <div class="profile">
-                            <span class="profile-initial">
-                                {{ strtoupper(substr(auth('admin')->user()->name ?? 'A', 0, 1)) }}
-                            </span>
+                            <span class="profile-initial">{{ $adminInitial }}</span>
                             <div class="info-name">
-                                <h4>{{ auth('admin')->user()->name ?? 'Administrator' }}</h4>
+                                <h4>{{ $adminName }}</h4>
+                                <span>Admin</span>
                             </div>
                         </div>
                     </div>
@@ -145,7 +143,7 @@
                 <!-- Welcome -->
                 <section class="welcome">
                     <div>
-                        <h1>Welcome back, {{ auth('admin')->user()->name ?? 'Administrator' }}</h1>
+                        <h1>Welcome back, {{ $adminName }}</h1>
                         <p>Welcome to your hospital admin dashboard.</p>
                     </div>
                 </section>

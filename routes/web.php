@@ -9,6 +9,8 @@ use App\Http\Controllers\Doctor\DoctorPrescriptionController;
 use App\Http\Controllers\Doctor\DoctorReportController;
 use App\Http\Controllers\Doctor\DoctorScheduleController;
 use App\Http\Controllers\Pharmacy\PharmacyDashboardController;
+use App\Http\Controllers\Pharmacy\PharmacyInventoryController;
+use App\Http\Controllers\Pharmacy\PharmacyPrescriptionController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -601,32 +603,15 @@ Route::middleware(['auth'])->group(function() {
 Route::middleware(['auth'])->group(function() {
     Route::middleware(['role:pharmacy'])->group(function () {
 
-        // 1. Pharmacy Dashboard Overview
-        Route::get('/main_pharmacy', [PharmacyDashboardController::class, 'index'])
-            ->name('main_pharmacy');
+        Route::get('/main_pharmacy', [PharmacyDashboardController::class, 'index'])->name('main_pharmacy');
+        Route::post('/pharmacy/dispense/{recordId}', [PharmacyDashboardController::class, 'dispense'])->name('pharmacy.dispense');
 
-        // // 2. Prescription Queue & Dispensing
-        // Route::get('/prescriptions', [PrescriptionQueueController::class, 'index'])
-        //     ->name('prescriptions.index');
-        // Route::get('/prescriptions/{id}', [PrescriptionQueueController::class, 'show'])
-        //     ->name('prescriptions.show');
-        // Route::post('/prescriptions/{id}/dispense', [PrescriptionQueueController::class, 'dispense'])
-        //     ->name('prescriptions.dispense');
+        Route::get('/prescription_pharmacy', [PharmacyPrescriptionController::class, 'index'])->name('prescription_pharmacy');
+        Route::post('/pharmacy/dispense/{recordId}', [PharmacyDashboardController::class, 'dispense'])->name('pharmacy.dispense');
 
-        // // 3. Medicine Inventory & Restocking
-        // Route::get('/inventory', [MedicineInventoryController::class, 'index'])
-        //     ->name('inventory.index');
-        // Route::post('/inventory', [MedicineInventoryController::class, 'store'])
-        //     ->name('inventory.store');
-        // Route::patch('/inventory/{id}/restock', [MedicineInventoryController::class, 'restock'])
-        //     ->name('inventory.restock');
-
-        // // 4. Stock Alerts & Expiry Watchlist
-        // Route::get('/alerts', [MedicineInventoryController::class, 'alerts'])
-        //     ->name('alerts.index');
-
-        // // 5. Dispensing History
-        // Route::get('/history', [PrescriptionQueueController::class, 'history'])
-        //     ->name('history.index');
+        Route::get('/inventory_pharmacy', [PharmacyInventoryController::class, 'index'])->name('inventory_pharmacy');
+        Route::post('/inventory_pharmacy', [PharmacyInventoryController::class, 'store'])->name('inventory_pharmacy.store');
+        Route::post('/inventory_pharmacy/{id}/restock', [PharmacyInventoryController::class, 'restock'])->name('inventory_pharmacy.restock');
+        Route::delete('/inventory_pharmacy/{id}', [PharmacyInventoryController::class, 'destroy'])->name('inventory_pharmacy.destroy');
     });
 });

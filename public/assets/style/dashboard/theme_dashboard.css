@@ -191,7 +191,7 @@
 }
 
 .admin-dashboard .info-name {
-    display: none;
+    display: block;
 }
 
 .admin-dashboard .header-add-staff {
@@ -260,6 +260,8 @@
 .admin-dashboard .notification {
     width: 36px;
     height: 36px;
+    display: grid;
+    place-items: center;
     border-radius: 50%;
     background: #f4f7fa;
 }
@@ -267,6 +269,7 @@
 .admin-dashboard .mode-icon i,
 .admin-dashboard .notification i {
     color: #64748b;
+    display: block;
 }
 
 .admin-dashboard .notification .dot {
@@ -278,6 +281,8 @@
 
 .admin-dashboard .profile {
     margin-right: 0;
+    padding: 0 12px;
+    border-left: 1px solid rgb(188, 188, 188);
 }
 
 .admin-dashboard .profile-initial,
@@ -295,7 +300,20 @@
 }
 
 .admin-dashboard .info-name h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
     color: #334155;
+}
+
+.admin-dashboard .info-name span {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: #94a3b8;
 }
 
 .admin-dashboard .title-contain,

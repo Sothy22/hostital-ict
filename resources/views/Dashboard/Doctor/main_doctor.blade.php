@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ asset('assets/style/doctor/main_doctor.css') }}" />
     <link rel="stylesheet" href="{{ asset('assets/style/dashboard/aside.css') }}" />
     <link rel="stylesheet" href="{{ asset('assets/style/dashboard/theme_dashboard.css') }}" />
+    <link rel="stylesheet" href="{{ asset('assets/style/doctor/doctor_appointments.css') }}" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   </head>
 
@@ -38,11 +39,11 @@
 
         <div class="aside-head">
           <div class="upper-head">
-            <a href="{{ route('main_doctor') }}">
+            <a href="{{ route('main_doctor') }}" class="active">
               <i class="fa-solid fa-house"></i>
               Dashboard
             </a>
-            <a href="{{ route('appointment_doctor') }}" class="active">
+            <a href="{{ route('appointment_doctor') }}">
               <i class="fa-solid fa-users"></i>
               Appointments
             </a>
@@ -96,13 +97,20 @@
             <input type="search" placeholder="Search patients, records..." aria-label="Search dashboard" />
           </div>
           <div class="right-header">
-            <button class="header-action" type="button"><i class="fa-regular fa-copy"></i></button>
-            <button class="header-action" type="button"><i class="fa-solid fa-gear"></i></button>
-            <div class="mode-icon"><i id="theme-toggle" class="fa-regular fa-moon"></i></div>
-            <div class="notification"><i class="fa-solid fa-bell"></i><span class="dot"></span></div>
+            <div class="notification">
+                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+            </div>
+
+            <div class="mode-icon">
+                <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
+            </div>
+
             <div class="profile">
               <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
-              <div class="info-name"><h4>{{ $doctorName }}</h4></div>
+              <div class="info-name">
+                <h4>{{ $doctorName }}</h4>
+                <span>Doctor</span>
+              </div>
             </div>
           </div>
         </div>
