@@ -193,6 +193,7 @@
                   <th>Medication</th>
                   <th>Dosage &amp; Frequency</th>
                   <th>Duration</th>
+                  <th>Pharmacy Status</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -248,6 +249,13 @@
                     </td>
                     <td>
                       <small>{{ $startDate }} &rarr; {{ $endDate }}</small>
+                    </td>
+                    <td>
+                        @if (($rx->status ?? '') === 'Dispensed')
+                            <span class="rx-badge is-green">Dispensed</span>
+                        @else
+                            <span>Padding Pharmacy</span>
+                        @endif
                     </td>
                     <td>
                       <span class="rx-badge is-{{ $statusKey }}">{{ ucfirst($statusKey) }}</span>

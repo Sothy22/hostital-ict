@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CarePlus - Medicine Inventory & Stock</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="{{ asset('assets/style/pharmacy/font_size.css') }}" />
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 flex min-h-screen">
@@ -31,13 +32,13 @@
             <!-- Clean Vertical Navigation Links -->
             <nav class="mt-2 px-3 space-y-1.5">
                 <a href="{{ route('main_pharmacy') }}"
-                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[15px] transition-colors {{ request()->routeIs('main_pharmacy') ? 'font-semibold text-white bg-white/10' : 'font-normal text-blue-100 hover:text-white hover:bg-white/5' }}">
+                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] transition-colors {{ request()->routeIs('main_pharmacy') ? 'font-semibold text-white bg-white/10' : 'font-normal text-blue-100 hover:text-white hover:bg-white/5' }}">
                     <i class="fa-solid fa-house w-5 text-center text-base"></i>
                     <span>Dashboard</span>
                 </a>
 
                 <a href="{{ route('prescription_pharmacy') }}"
-                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[15px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
+                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
                     <i class="fa-solid fa-file-prescription w-5 text-center text-base"></i>
                     <span>Prescriptions</span>
                     @if(($pendingCount ?? 0) > 0)
@@ -48,13 +49,23 @@
                 </a>
 
                 <a href="{{ route('inventory_pharmacy') }}"
-                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[15px] transition-colors {{ request()->routeIs('inventory_pharmacy') ? 'font-semibold text-white bg-white/10' : 'font-normal text-blue-100 hover:text-white hover:bg-white/5' }}">
+                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] transition-colors {{ request()->routeIs('inventory_pharmacy') ? 'font-semibold text-white bg-white/10' : 'font-normal text-blue-100 hover:text-white hover:bg-white/5' }}">
                     <i class="fa-solid fa-boxes-stacked w-5 text-center text-base"></i>
                     <span>Inventory / Stock</span>
                 </a>
 
-                <a href="#historySection"
-                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[15px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
+                <a href="{{ route('suppliers_pharmacy') }}" class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
+                    <i class="fa-solid fa-truck-medical w-5 text-center text-base"></i>
+                    <span>Suppliers</span>
+                </a>
+
+                <a href="{{ route('categories_pharmacy') }}" class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-semibold text-white bg-white/10 transition-colors">
+                    <i class="fa-solid fa-tags w-5 text-center text-base"></i>
+                    <span>Categories</span>
+                </a>
+
+                <a href="{{ route('dispensing_history') }}"
+                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
                     <i class="fa-solid fa-clock-rotate-left w-5 text-center text-base"></i>
                     <span>Dispensing History</span>
                 </a>
@@ -132,7 +143,7 @@
             @endif
 
             <!-- Page Header -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div class="pharmacy-page-heading flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                 <div>
                     <h2 class="text-xl font-bold text-slate-800">Medicine Inventory & Stock</h2>
                     <p class="text-sm text-slate-500">Track stock quantities, batch numbers, unit pricing, and expiration dates.</p>
@@ -224,7 +235,7 @@
                 </form>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table class="pharmacy-table w-full text-left">
                         <thead class="text-xs text-slate-400 uppercase border-b border-slate-100 bg-slate-50/60">
                             <tr>
                                 <th class="py-3 px-3">Medicine & Strength</th>
@@ -339,13 +350,12 @@
                     <div>
                         <label class="block font-medium text-slate-700 mb-1">Category *</label>
                         <select name="category" required class="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-blue-500">
-                            <option value="Antibiotics">Antibiotics</option>
-                            <option value="Analgesics">Analgesics</option>
-                            <option value="Cardiovascular">Cardiovascular</option>
-                            <option value="Antidiabetics">Antidiabetics</option>
-                            <option value="Respiratory">Respiratory</option>
-                            <option value="Gastrointestinal">Gastrointestinal</option>
-                            <option value="Vitamins & Supplements">Vitamins & Supplements</option>
+                            <option value="">-- Select Category --</option>
+                            @forelse ($categories as $cat)
+                                <option value="{{ $cat }}">{{ $cat }}</option>
+                            @empty
+                                <option value="" disabled>No categories yet — add one in Categories</option>
+                            @endforelse
                         </select>
                     </div>
                     <div>

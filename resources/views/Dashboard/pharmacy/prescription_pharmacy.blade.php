@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CarePlus - Prescriptions Queue</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="{{ asset('assets/style/pharmacy/font_size.css') }}" />
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 flex min-h-screen">
@@ -31,13 +32,13 @@
 
             <nav class="mt-2 px-3 space-y-1.5">
                 <a href="{{ route('main_pharmacy') }}"
-                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[15px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
+                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
                     <i class="fa-solid fa-house w-5 text-center text-base"></i>
                     <span>Dashboard</span>
                 </a>
 
                 <a href="{{ route('prescription_pharmacy') }}"
-                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[15px] font-semibold text-white bg-white/10 transition-colors">
+                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-semibold text-white bg-white/10 transition-colors">
                     <i class="fa-solid fa-file-prescription w-5 text-center text-base"></i>
                     <span>Prescriptions</span>
                     @if($pendingCount > 0)
@@ -48,13 +49,23 @@
                 </a>
 
                 <a href="{{ route('inventory_pharmacy') }}"
-                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[15px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
+                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
                     <i class="fa-solid fa-boxes-stacked w-5 text-center text-base"></i>
                     <span>Inventory / Stock</span>
                 </a>
 
-                <a href="{{ route('main_pharmacy') }}#historySection"
-                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[15px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
+                <a href="{{ route('suppliers_pharmacy') }}" class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
+                    <i class="fa-solid fa-truck-medical w-5 text-center text-base"></i>
+                    <span>Suppliers</span>
+                </a>
+
+                <a href="{{ route('categories_pharmacy') }}" class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-semibold text-white bg-white/10 transition-colors">
+                    <i class="fa-solid fa-tags w-5 text-center text-base"></i>
+                    <span>Categories</span>
+                </a>
+
+                <a href="{{ route('dispensing_history') }}"
+                   class="flex items-center gap-4 px-4 py-3 rounded-lg text-[16px] font-normal text-blue-100 hover:text-white hover:bg-white/5 transition-colors">
                     <i class="fa-solid fa-clock-rotate-left w-5 text-center text-base"></i>
                     <span>Dispensing History</span>
                 </a>
@@ -137,7 +148,7 @@
             @endif
 
             <!-- Page Title & Date Badge -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="pharmacy-page-heading flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                     <h2 class="text-xl font-bold text-slate-800">Prescriptions Queue</h2>
                     <p class="text-sm text-slate-500">Review doctor prescriptions, verify stock availability, and dispense medications</p>
@@ -228,7 +239,7 @@
 
                 <!-- Prescriptions Table -->
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table class="pharmacy-table w-full text-left">
                         <thead class="text-xs text-slate-400 uppercase border-b border-slate-100 bg-slate-50/60">
                             <tr>
                                 <th class="py-3 px-3">Time &amp; Date</th>
@@ -253,8 +264,15 @@
                                     $hasOutOfStock = false;
 
                                     $modalItems = $rec->prescriptions->map(function ($p) use ($stockMap, &$minStock, &$hasLowStock, &$hasOutOfStock) {
-                                        $key = strtolower(trim((string) $p->medication_name));
-                                        $info = $stockMap[$key] ?? ['stock' => 0, 'reorder' => 20];
+                                        $rawName = strtolower(trim((string) $p->medication_name));
+                                        $cleanName = trim(preg_replace('/\b\d+\s*(mg|ml|g|mcg|tab|cap|tablet|capsule)\b/i', '', $rawName));
+                                        $firstWord = explode(' ', $cleanName)[0] ?? '';
+
+                                        $info = $stockMap[$rawName]
+                                            ?? $stockMap[$cleanName]
+                                            ?? $stockMap[$firstWord]
+                                            ?? ['stock' => 0, 'reorder' => 20];
+
                                         $qty = $info['stock'];
 
                                         if ($qty <= 0) {

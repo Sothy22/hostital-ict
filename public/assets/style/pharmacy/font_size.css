@@ -1,0 +1,27 @@
+html {
+    font-size: 16px;
+}
+
+.pharmacy-page-heading h2 {
+    font-size: 1.55rem;
+}
+
+.pharmacy-page-heading p {
+    font-size: 0.9rem;
+}
+
+.pharmacy-table {
+    font-size: 16px;
+}
+
+.pharmacy-table td {
+    font-size: 14px;
+}
+
+.pharmacy-table td .text-xs {
+    font-size: 14px;
+}
+
+.pharmacy-table th {
+    font-size: 13px;
+}

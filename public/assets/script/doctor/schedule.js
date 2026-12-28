@@ -2,49 +2,99 @@
     const root = document.querySelector(".cp-schedule-dashboard");
     if (!root) return;
 
-    const shiftTypes = {
-        morning: { label: "Morning", icon: "", time: "08:00 AM – 12:00 PM" },
-        afternoon: {
-            label: "Afternoon",
-            icon: "",
-            time: "01:00 PM – 05:00 PM",
-        },
-        evening: { label: "Evening", icon: "", time: "05:00 PM – 10:00 PM" },
-        fullday: { label: "Full Day", icon: "", time: "07:00 AM – 05:00 PM" },
-        night: { label: "Night", icon: "", time: "07:00 PM – 05:00 AM" },
-        dayoff: { label: "Day Off", icon: "", time: "No working time" },
-    };
-    const allowedPeriods = ["7", "30", "custom"];
+    function formatTime12(hhmm) {
+        if (!hhmm || !/^\d{2}:\d{2}/.test(hhmm)) return "";
+        const [hStr, mStr] = hhmm.split(":");
+        const h = Number(hStr);
+        const period = h >= 12 ? "PM" : "AM";
+        const hour12 = h % 12 === 0 ? 12 : h % 12;
+        return `${String(hour12).padStart(2, "0")}:${mStr} ${period}`;
+    }
+
+    function generate24HourShifts(durationHours = 4, stepMinutes = 15) {
+        const result = {
+            dayoff: {
+                label: "Not Available / Off",
+                time: "No working time",
+                start_time: null,
+                end_time: null,
+            },
+        };
+
+        const totalMinutesInDay = 24 * 60;
+        for (
+            let startMin = 0;
+            startMin < totalMinutesInDay;
+            startMin += stepMinutes
+        ) {
+            const endMin = (startMin + durationHours * 60) % totalMinutesInDay;
+
+            const sh = String(Math.floor(startMin / 60)).padStart(2, "0");
+            const sm = String(startMin % 60).padStart(2, "0");
+            const eh = String(Math.floor(endMin / 60)).padStart(2, "0");
+            const em = String(endMin % 60).padStart(2, "0");
+
+            const start24 = `${sh}:${sm}`;
+            const end24 = `${eh}:${em}`;
+            const key = `shift_${sh}${sm}`;
+
+            result[key] = {
+                label: formatTime12(start24),
+                time: `${formatTime12(start24)} – ${formatTime12(end24)}`,
+                start_time: start24,
+                end_time: end24,
+            };
+        }
+
+        return result;
+    }
+
+    // វេន 24 ម៉ោង (ចន្លោះ 15 នាទី, រយៈពេល 4 ម៉ោង/វេន)
+    const shiftTypes = generate24HourShifts(4, 15);
+
     const state = {
-        period: "7",
+        period: "custom",
         from: 1,
-        to: 7,
+        to: 30,
         startDate: "",
         days: [],
-        selectedShift: "morning",
-        showAll: false,
+        selectedShift: "shift_0800",
+        view: "month",
         editingDay: null,
         query: "",
+        shiftQuery: "",
         dirty: false,
         loading: false,
     };
+
     const $ = (selector) => root.querySelector(selector);
-    const dayCards = $("#day-cards");
+    const shiftButtonsContainer = $("#shift-buttons");
+    const shiftSearchInput = $("#shift-search");
+    const calendarGrid = $("#calendar-grid");
     const scheduleRows = $("#schedule-rows");
     const searchInput = $("#schedule-search");
-    const feedback = $("#schedule-feedback");
-    const assignmentFeedback = $("#assignment-feedback");
-    const saveStatus = $("#save-status");
+    const monthTitle = $("#calendar-month-title");
+    const monthPicker = $("#schedule-month-picker");
     const startDateInput = $("#schedule-start-date");
-    const periodInputs = Array.from(
-        root.querySelectorAll('input[name="schedule-period"]'),
-    );
+    const saveStatus = $("#save-status");
+    const assignmentFeedback = $("#assignment-feedback");
     const csrfToken =
         document.querySelector('meta[name="csrf-token"]')?.content || "";
 
-    function setFeedback(element, message, kind) {
-        element.textContent = message;
-        element.dataset.kind = kind || "info";
+    function formatDayTime(day) {
+        if (!day.shift) return "—";
+        if (day.shift === "dayoff") return "No working time";
+        if (day.start_time && day.end_time) {
+            return `${formatTime12(day.start_time)} – ${formatTime12(day.end_time)}`;
+        }
+        return shiftTypes[day.shift]?.time || "—";
+    }
+
+    function getShiftLabel(day) {
+        if (!day.shift) return "None";
+        if (day.shift === "dayoff") return "Not Available / Off";
+        if (shiftTypes[day.shift]) return shiftTypes[day.shift].label;
+        return day.start_time ? formatTime12(day.start_time) : day.shift;
     }
 
     function validDay(value) {
@@ -66,8 +116,17 @@
         return date.toISOString().slice(0, 10);
     }
 
+    function formatMonthTitle(dateValue) {
+        const [year, month] = dateValue.split("-").map(Number);
+        return new Intl.DateTimeFormat("en-US", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+        }).format(new Date(Date.UTC(year, month - 1, 1)));
+    }
+
     function displayDate(dateValue) {
-        return new Intl.DateTimeFormat(undefined, {
+        return new Intl.DateTimeFormat("en-US", {
             month: "short",
             day: "numeric",
             year: "numeric",
@@ -75,97 +134,109 @@
         }).format(new Date(dateValue + "T00:00:00Z"));
     }
 
-    function applySchedule(schedule) {
-        if (
-            !schedule ||
-            !allowedPeriods.includes(String(schedule.period)) ||
-            !/^\d{4}-\d{2}-\d{2}$/.test(schedule.start_date || "") ||
-            !validCalendarDay(Number(schedule.from), schedule.start_date) ||
-            !validCalendarDay(Number(schedule.to), schedule.start_date) ||
-            Number(schedule.from) > Number(schedule.to) ||
-            !Array.isArray(schedule.days)
-        ) {
-            throw new Error("The server returned an invalid schedule.");
+    function ensureFullMonthDays() {
+        const total = daysInMonth(state.startDate);
+        const existing = new Map(state.days.map((d) => [d.day, d]));
+        const full = [];
+        for (let d = 1; d <= total; d += 1) {
+            full.push(
+                existing.has(d)
+                    ? existing.get(d)
+                    : { day: d, shift: null, start_time: null, end_time: null },
+            );
         }
+        state.from = 1;
+        state.to = total;
+        state.period = "custom";
+        state.days = full;
+    }
 
+    function setStatus(message, kind = "info") {
+        saveStatus.textContent = message;
+        saveStatus.dataset.kind = kind;
+    }
+
+    function setFeedback(message, kind = "info") {
+        assignmentFeedback.textContent = message;
+        assignmentFeedback.dataset.kind = kind;
+    }
+
+    function markUnsaved(message) {
+        state.dirty = true;
+        setStatus(
+            message || "Unsaved changes. Click Save Schedule to store them.",
+            "warning",
+        );
+    }
+
+    function applySchedule(schedule) {
+        const fallbackStart =
+            startDateInput.value || new Date().toISOString().slice(0, 8) + "01";
+        const startDate =
+            schedule && /^\d{4}-\d{2}-\d{2}$/.test(schedule.start_date || "")
+                ? schedule.start_date.slice(0, 8) + "01"
+                : fallbackStart.slice(0, 8) + "01";
+
+        state.startDate = startDate;
+        const incomingDays = Array.isArray(schedule?.days) ? schedule.days : [];
+        const validDays = [];
         const seen = new Set();
-        const days = schedule.days.map((item) => {
+
+        incomingDays.forEach((item) => {
             const day = Number(item.day);
             const shift = item.shift ?? null;
-            if (
-                !validCalendarDay(day, schedule.start_date) ||
-                seen.has(day) ||
-                !(
-                    shift === null ||
-                    Object.prototype.hasOwnProperty.call(shiftTypes, shift)
-                )
-            ) {
-                throw new Error(
-                    "The server returned an invalid day assignment.",
-                );
+            if (validCalendarDay(day, startDate) && !seen.has(day)) {
+                seen.add(day);
+                validDays.push({
+                    day,
+                    shift,
+                    start_time: item.start_time
+                        ? String(item.start_time).slice(0, 5)
+                        : shift && shiftTypes[shift]
+                          ? shiftTypes[shift].start_time
+                          : null,
+                    end_time: item.end_time
+                        ? String(item.end_time).slice(0, 5)
+                        : shift && shiftTypes[shift]
+                          ? shiftTypes[shift].end_time
+                          : null,
+                });
             }
-            seen.add(day);
-            return { day, shift };
         });
 
-        state.period = String(schedule.period);
-        state.from = Number(schedule.from);
-        state.to = Number(schedule.to);
-        state.startDate = schedule.start_date;
-        state.days = days.sort((a, b) => a.day - b.day);
+        state.days = validDays;
+        ensureFullMonthDays();
         state.editingDay = null;
         state.dirty = false;
     }
 
     function loadInitialState() {
         try {
-            const initialStateElement = $("#schedule-initial-state");
-            if (!initialStateElement) {
-                throw new Error(
-                    "Initial schedule data is missing from the page.",
-                );
-            }
-            const initialState = JSON.parse(initialStateElement.textContent);
-            applySchedule(initialState);
-            saveStatus.textContent = state.days.length
-                ? "Schedule loaded from the database."
-                : "No saved schedule exists for this start date.";
-            saveStatus.dataset.kind = "info";
-        } catch (error) {
-            setFeedback(
-                feedback,
-                "Could not load schedule data: " + error.message,
-                "error",
+            const el = $("#schedule-initial-state");
+            const data = el ? JSON.parse(el.textContent) : {};
+            applySchedule(data);
+            const hasSaved = state.days.some((d) => d.shift !== null);
+            setStatus(
+                hasSaved
+                    ? "Schedule loaded from the database."
+                    : "No saved shifts for this month yet.",
+                "info",
             );
+        } catch (err) {
+            applySchedule({});
+            setStatus("Initialized empty month schedule.", "warning");
         }
-    }
-
-    function markUnsaved(message) {
-        state.dirty = true;
-        saveStatus.textContent =
-            message ||
-            "Unsaved changes. Select Save Schedule to write them to the database.";
-        saveStatus.dataset.kind = "warning";
     }
 
     async function saveSchedule() {
         if (state.loading) return;
-        if (state.days.length === 0) {
-            setFeedback(
-                feedback,
-                "Generate schedule days before saving.",
-                "error",
-            );
-            return;
-        }
-
         const saveButton = $("#save-schedule");
         state.loading = true;
         saveButton.disabled = true;
-        saveStatus.textContent = "Saving schedule to the database…";
-        saveStatus.dataset.kind = "info";
+        setStatus("Saving schedule to the database…", "info");
 
         try {
+            ensureFullMonthDays();
             const response = await fetch(root.dataset.saveUrl, {
                 method: "PUT",
                 headers: {
@@ -181,12 +252,14 @@
                     days: state.days,
                 }),
             });
+
             let result = {};
             try {
                 result = await response.json();
-            } catch (error) {
+            } catch (e) {
                 throw new Error("The server returned an unreadable response.");
             }
+
             if (!response.ok) {
                 const validationErrors = result.errors
                     ? Object.values(result.errors).flat().join(" ")
@@ -194,25 +267,19 @@
                 throw new Error(
                     validationErrors ||
                         result.message ||
-                        "Saving failed (HTTP " + response.status + ").",
+                        `Saving failed (HTTP ${response.status}).`,
                 );
             }
 
             applySchedule(result.schedule);
             render();
-            saveStatus.textContent =
-                result.message || "Schedule saved to the database.";
-            saveStatus.dataset.kind = "success";
-            setFeedback(feedback, "Schedule saved to the database.", "success");
-        } catch (error) {
-            saveStatus.textContent =
-                "Could not save schedule: " + error.message;
-            saveStatus.dataset.kind = "error";
-            setFeedback(
-                feedback,
-                "Could not save schedule: " + error.message,
-                "error",
+            setStatus(
+                result.message || "Schedule saved successfully.",
+                "success",
             );
+            setFeedback("All shifts saved to database.", "success");
+        } catch (error) {
+            setStatus("Could not save: " + error.message, "error");
         } finally {
             state.loading = false;
             saveButton.disabled = false;
@@ -223,18 +290,16 @@
         if (state.loading) return;
         if (
             state.dirty &&
-            !window.confirm(
-                "Discard unsaved changes and load another schedule date?",
-            )
+            !window.confirm("Discard unsaved changes and switch month?")
         ) {
-            startDateInput.value = state.startDate;
+            monthPicker.value = state.startDate.slice(0, 7);
             return;
         }
 
         state.loading = true;
-        startDateInput.disabled = true;
-        saveStatus.textContent = "Loading schedule from the database…";
-        saveStatus.dataset.kind = "info";
+        monthPicker.disabled = true;
+        setStatus("Loading schedule…", "info");
+
         try {
             const url = new URL(root.dataset.loadUrl, window.location.href);
             url.searchParams.set("start_date", startDate);
@@ -244,36 +309,74 @@
             let result = {};
             try {
                 result = await response.json();
-            } catch (error) {
-                throw new Error("The server returned an unreadable response.");
+            } catch (e) {
+                throw new Error("Unreadable server response.");
             }
             if (!response.ok) {
                 throw new Error(
                     result.message ||
-                        "Loading failed (HTTP " + response.status + ").",
+                        `Loading failed (HTTP ${response.status}).`,
                 );
             }
 
-            applySchedule(result.schedule);
-            render();
-            saveStatus.textContent = state.days.length
-                ? "Schedule loaded from the database."
-                : "No saved schedule exists for this start date.";
-            saveStatus.dataset.kind = "info";
-        } catch (error) {
-            startDateInput.value = state.startDate;
-            saveStatus.textContent =
-                "Could not load schedule: " + error.message;
-            saveStatus.dataset.kind = "error";
-            setFeedback(
-                feedback,
-                "Could not load schedule: " + error.message,
-                "error",
+            applySchedule(
+                result.schedule || { start_date: startDate, days: [] },
             );
+            render();
+            setStatus(
+                "Schedule loaded for " +
+                    formatMonthTitle(state.startDate) +
+                    ".",
+                "info",
+            );
+        } catch (error) {
+            monthPicker.value = state.startDate.slice(0, 7);
+            setStatus("Could not load schedule: " + error.message, "error");
         } finally {
             state.loading = false;
-            startDateInput.disabled = false;
+            monthPicker.disabled = false;
         }
+    }
+
+    function shiftMonth(delta) {
+        const [year, month] = state.startDate.split("-").map(Number);
+        const target = new Date(Date.UTC(year, month - 1 + delta, 1));
+        loadScheduleForDate(target.toISOString().slice(0, 10));
+    }
+
+    function shiftMatchesQuery(key, info) {
+        const query = state.shiftQuery.trim().toLowerCase();
+        if (!query) return true;
+
+        const label = (info.label || "").toLowerCase();
+        const time12 = (info.time || "").toLowerCase();
+        const start24 = (info.start_time || "").toLowerCase();
+        const end24 = (info.end_time || "").toLowerCase();
+
+        // ស្វែងរកជាចន្លោះម៉ោង ឧ. "08:00-12:00" ឬ "08:00 - 12:00"
+        const rangeMatch = query.match(
+            /^(\d{1,2}(?::\d{2})?)\s*-\s*(\d{1,2}(?::\d{2})?)$/,
+        );
+        if (rangeMatch && info.start_time && info.end_time) {
+            const qStart = rangeMatch[1].padStart(
+                rangeMatch[1].includes(":") ? 5 : 2,
+                "0",
+            );
+            const qEnd = rangeMatch[2].padStart(
+                rangeMatch[2].includes(":") ? 5 : 2,
+                "0",
+            );
+            return start24.startsWith(qStart) && end24.startsWith(qEnd);
+        }
+
+        return (
+            key.toLowerCase().includes(query) ||
+            label.includes(query) ||
+            time12.includes(query) ||
+            start24.includes(query) ||
+            end24.includes(query) ||
+            `${start24}-${end24}`.includes(query)
+        );
     }
 
     function dayMatches(day) {
@@ -285,315 +388,219 @@
         if (range) {
             const low = Number(range[1]);
             const high = Number(range[2]);
-            if (low > high) return false;
-            return day.day >= low && day.day <= high;
+            return low <= high && day.day >= low && day.day <= high;
         }
         const exact = query.match(/^\s*(?:day\s*)?(\d+)\s*$/i);
         if (exact) return day.day === Number(exact[1]);
-        return ("day " + day.day).includes(query);
+        const shiftLabel = getShiftLabel(day).toLowerCase();
+        return `day ${day.day}`.includes(query) || shiftLabel.includes(query);
     }
 
-    function renderSummary() {
-        const working = state.days.filter(
-            (day) => day.shift && day.shift !== "dayoff",
-        ).length;
-        const dayOff = state.days.filter(
-            (day) => day.shift === "dayoff",
-        ).length;
-        const unassigned = state.days.filter((day) => !day.shift).length;
-        $("#working-count").textContent = String(working);
-        $("#dayoff-count").textContent = String(dayOff);
-        $("#unassigned-count").textContent = String(unassigned);
-    }
+    function renderShiftButtons() {
+        if (!shiftButtonsContainer) return;
+        shiftButtonsContainer.replaceChildren();
 
-    function renderDayCards() {
-        dayCards.replaceChildren();
-        const visibleDays = state.days.filter(dayMatches);
-        if (visibleDays.length === 0) {
+        const entries = Object.entries(shiftTypes).filter(([key, info]) =>
+            shiftMatchesQuery(key, info),
+        );
+
+        if (entries.length === 0) {
             const empty = document.createElement("div");
-            empty.className = "cp-empty";
-            empty.textContent = state.days.length
-                ? "No generated days match your search."
-                : "Generate days to start assigning shifts.";
-            dayCards.appendChild(empty);
+            empty.className = "cp-shift-empty";
+            empty.textContent = "No matching shifts found.";
+            shiftButtonsContainer.appendChild(empty);
             return;
         }
 
-        visibleDays.forEach((day) => {
-            const shift = day.shift ? shiftTypes[day.shift] : null;
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className =
-                "cp-day-card" +
-                (shift ? " cp-day-card--assigned" : "") +
-                (day.shift === "dayoff" ? " cp-day-card--off" : "");
-            button.dataset.day = String(day.day);
-            button.setAttribute(
-                "aria-label",
-                "Day " +
-                    day.day +
-                    ": " +
-                    (shift ? shift.label + ", " + shift.time : "None"),
+        entries.forEach(([key, info]) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `cp-shift ${key === "dayoff" ? "cp-shift--dayoff" : ""}`;
+            btn.dataset.shift = key;
+            btn.setAttribute(
+                "aria-pressed",
+                String(key === state.selectedShift),
             );
-
-            const date = document.createElement("small");
-            date.className = "cp-day-card__date";
-            date.textContent = displayDate(dateForDay(day.day));
-            button.appendChild(date);
-
-            const label = document.createElement("span");
-            label.className = "cp-day-card__shift";
-            label.textContent = shift ? shift.label : "None";
-            button.appendChild(label);
-
-            const time = document.createElement("span");
-            time.className = "cp-day-card__time";
-            time.textContent = shift ? shift.time : "Not assigned";
-            button.appendChild(time);
-
-            dayCards.appendChild(button);
+            btn.innerHTML = `
+                <strong>${info.label}</strong>
+                <small>${info.time}</small>
+            `;
+            shiftButtonsContainer.appendChild(btn);
         });
     }
 
-    function makeCell(text, className) {
-        const cell = document.createElement("td");
-        if (className) cell.className = className;
-        cell.textContent = text;
-        return cell;
-    }
+    function renderCalendar() {
+        calendarGrid.replaceChildren();
+        const [year, month] = state.startDate.split("-").map(Number);
+        const firstDayJs = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+        const leadingEmpty = (firstDayJs + 6) % 7;
 
-    function makeButton(text, className, action, dayNumber) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "cp-button " + className;
-        button.dataset.action = action;
-        button.dataset.day = String(dayNumber);
-        button.textContent = text;
-        return button;
+        for (let i = 0; i < leadingEmpty; i += 1) {
+            const emptyCell = document.createElement("div");
+            emptyCell.className = "cp-cal-cell cp-cal-cell--empty";
+            calendarGrid.appendChild(emptyCell);
+        }
+
+        state.days.forEach((item) => {
+            const matches = dayMatches(item);
+            const cell = document.createElement("button");
+            cell.type = "button";
+            cell.className =
+                "cp-cal-cell" +
+                (item.shift
+                    ? item.shift === "dayoff"
+                        ? " cp-cal-cell--dayoff"
+                        : " cp-cal-cell--assigned"
+                    : " cp-cal-cell--unassigned") +
+                (!matches ? " is-dimmed" : "");
+            cell.dataset.day = String(item.day);
+
+            const num = document.createElement("span");
+            num.className = "cp-cal-cell__num";
+            num.textContent = String(item.day);
+            cell.appendChild(num);
+
+            if (item.shift) {
+                const badge = document.createElement("div");
+                badge.className = `cp-cal-shift ${item.shift === "dayoff" ? "cp-cal-shift--dayoff" : "cp-cal-shift--active"}`;
+                badge.innerHTML = `<strong>${getShiftLabel(item)}</strong><small>${formatDayTime(item)}</small>`;
+                cell.appendChild(badge);
+            } else {
+                const placeholder = document.createElement("div");
+                placeholder.className = "cp-cal-add";
+                placeholder.textContent = "+ Set Work Shift";
+                cell.appendChild(placeholder);
+            }
+
+            calendarGrid.appendChild(cell);
+        });
     }
 
     function renderList() {
         scheduleRows.replaceChildren();
         const filtered = state.days.filter(dayMatches);
-        const visible = state.showAll ? filtered : filtered.slice(0, 5);
         $("#visible-count").textContent =
-            filtered.length + (filtered.length === 1 ? " Day" : " Days");
-        $("#list-caption").textContent = filtered.length
-            ? state.showAll
-                ? "Showing all " + filtered.length + " matching days."
-                : "Showing the first " +
-                  visible.length +
-                  " of " +
-                  filtered.length +
-                  " matching days."
-            : state.days.length
-              ? "No days match your search."
-              : "Generate days to see your schedule.";
-        $("#show-all").setAttribute("aria-pressed", String(state.showAll));
-        $("#show-first-five").setAttribute(
-            "aria-pressed",
-            String(!state.showAll),
-        );
-        $("#show-all").classList.toggle("cp-button--primary", state.showAll);
-        $("#show-first-five").classList.toggle(
-            "cp-button--primary",
-            !state.showAll,
-        );
+            `${filtered.length} ${filtered.length === 1 ? "Day" : "Days"}`;
 
-        if (!visible.length) {
+        filtered.forEach((day) => {
             const row = document.createElement("tr");
-            const cell = document.createElement("td");
-            cell.colSpan = 5;
-            cell.className = "cp-empty";
-            cell.textContent = state.days.length
-                ? "No schedule days match the search."
-                : "No schedule days generated yet.";
-            row.appendChild(cell);
-            scheduleRows.appendChild(row);
-            return;
-        }
+            const hasShift = Boolean(day.shift);
 
-        visible.forEach((day) => {
-            const row = document.createElement("tr");
-            const shift = day.shift ? shiftTypes[day.shift] : null;
-            const dayCell = document.createElement("td");
-            const dateLabel = document.createElement("strong");
-            dateLabel.className = "cp-row-date";
-            dateLabel.textContent = displayDate(dateForDay(day.day));
-            dayCell.appendChild(dateLabel);
-            row.appendChild(dayCell);
+            const dateTd = document.createElement("td");
+            dateTd.innerHTML = `<strong class="cp-row-date">${displayDate(dateForDay(day.day))}</strong>`;
+            row.appendChild(dateTd);
 
-            const shiftCell = document.createElement("td");
+            const shiftTd = document.createElement("td");
             if (state.editingDay === day.day) {
                 const select = document.createElement("select");
                 select.className = "cp-row-editor";
                 select.setAttribute(
                     "aria-label",
-                    "Edit shift for Day " + day.day,
+                    `Edit shift for Day ${day.day}`,
                 );
-                const noneOption = document.createElement("option");
-                noneOption.value = "";
-                noneOption.textContent = "None";
-                select.appendChild(noneOption);
-                Object.keys(shiftTypes).forEach((key) => {
-                    const option = document.createElement("option");
-                    option.value = key;
-                    option.textContent = shiftTypes[key].label;
-                    select.appendChild(option);
-                });
+                select.innerHTML =
+                    `<option value="">None</option>` +
+                    Object.keys(shiftTypes)
+                        .map(
+                            (k) =>
+                                `<option value="${k}">${shiftTypes[k].label} (${shiftTypes[k].time})</option>`,
+                        )
+                        .join("");
                 select.value = day.shift || "";
-                shiftCell.appendChild(select);
-            } else if (shift) {
+                shiftTd.appendChild(select);
+            } else if (hasShift) {
                 const pill = document.createElement("span");
-                pill.className =
-                    "cp-shift-pill" +
-                    (day.shift === "dayoff" ? " cp-shift-pill--off" : "");
-                pill.textContent = shift.icon + " " + shift.label;
-                shiftCell.appendChild(pill);
+                pill.className = `cp-shift-pill ${day.shift === "dayoff" ? "cp-shift-pill--off" : ""}`;
+                pill.textContent = getShiftLabel(day);
+                shiftTd.appendChild(pill);
             } else {
-                shiftCell.textContent = "None";
+                shiftTd.textContent = "None";
             }
-            row.appendChild(shiftCell);
+            row.appendChild(shiftTd);
 
-            const timeCell = makeCell(shift ? shift.time : "—");
-            row.appendChild(timeCell);
+            const timeTd = document.createElement("td");
+            timeTd.textContent = formatDayTime(day);
+            row.appendChild(timeTd);
 
-            const statusCell = document.createElement("td");
+            const statusTd = document.createElement("td");
             const status = document.createElement("span");
             status.className =
                 "cp-status-pill" +
                 (day.shift === "dayoff"
                     ? " cp-status-pill--off"
-                    : !shift
+                    : !hasShift
                       ? " cp-status-pill--none"
                       : "");
             status.textContent =
                 day.shift === "dayoff"
                     ? "Day Off"
-                    : shift
+                    : hasShift
                       ? "Working"
                       : "Unassigned";
-            statusCell.appendChild(status);
-            row.appendChild(statusCell);
+            statusTd.appendChild(status);
+            row.appendChild(statusTd);
 
-            const actionCell = document.createElement("td");
+            const actionTd = document.createElement("td");
             const actions = document.createElement("div");
             actions.className = "cp-row-actions";
             if (state.editingDay === day.day) {
-                actions.appendChild(
-                    makeButton(
-                        "Save",
-                        "cp-button--primary",
-                        "save-edit",
-                        day.day,
-                    ),
-                );
-                actions.appendChild(
-                    makeButton(
-                        "Cancel",
-                        "cp-button--quiet",
-                        "cancel-edit",
-                        day.day,
-                    ),
-                );
-            } else if (shift) {
-                actions.appendChild(
-                    makeButton("Edit", "cp-button--quiet", "edit", day.day),
-                );
+                actions.innerHTML =
+                    `<button type="button" class="cp-button cp-button--primary" data-action="save-edit" data-day="${day.day}">Save</button>` +
+                    `<button type="button" class="cp-button cp-button--quiet" data-action="cancel-edit" data-day="${day.day}">Cancel</button>`;
+            } else {
+                actions.innerHTML =
+                    `<button type="button" class="cp-button cp-button--quiet" data-action="edit" data-day="${day.day}">Edit</button>` +
+                    (hasShift
+                        ? `<button type="button" class="cp-button cp-button--danger" data-action="delete" data-day="${day.day}">Clear</button>`
+                        : "");
             }
-            actions.appendChild(
-                makeButton("Delete", "cp-button--danger", "delete", day.day),
-            );
-            actionCell.appendChild(actions);
-            row.appendChild(actionCell);
+            actionTd.appendChild(actions);
+            row.appendChild(actionTd);
+
             scheduleRows.appendChild(row);
         });
     }
 
     function render() {
-        renderSummary();
-        renderDayCards();
+        if (monthTitle) {
+            monthTitle.textContent = formatMonthTitle(state.startDate);
+        }
+        if (monthPicker) {
+            monthPicker.value = state.startDate.slice(0, 7);
+        }
+        if (startDateInput) {
+            startDateInput.value = state.startDate;
+        }
+
+        renderShiftButtons();
+
+        const monthPanel = $("#month-view-panel");
+        const listPanel = $("#list-view-panel");
+        if (monthPanel) monthPanel.hidden = state.view !== "month";
+        if (listPanel) listPanel.hidden = state.view !== "list";
+
+        root.querySelectorAll("[data-view]").forEach((tab) => {
+            const active = tab.dataset.view === state.view;
+            tab.classList.toggle("is-active", active);
+            tab.setAttribute("aria-selected", String(active));
+        });
+
+        renderCalendar();
         renderList();
-        root.querySelectorAll("[data-shift]").forEach((button) => {
-            button.setAttribute(
-                "aria-pressed",
-                String(button.dataset.shift === state.selectedShift),
-            );
-        });
-        periodInputs.forEach((input) => {
-            input.checked = input.value === state.period;
-        });
-        startDateInput.value = state.startDate;
-        const monthLength = String(daysInMonth(state.startDate));
-        $("#from-day").max = monthLength;
-        $("#to-day").max = monthLength;
-        $("#from-day").value = String(state.from);
-        $("#to-day").value = String(state.to);
-    }
-
-    function generateDays() {
-        if (state.loading) return;
-        const from = Number($("#from-day").value);
-        const to = Number($("#to-day").value);
-        const period =
-            periodInputs.find((input) => input.checked)?.value || state.period;
-        const span = to - from + 1;
-        const maxSpan = period === "custom" ? 31 : Number(period);
-        if (
-            !validCalendarDay(from, state.startDate) ||
-            !validCalendarDay(to, state.startDate) ||
-            from > to
-        ) {
-            setFeedback(
-                feedback,
-                "Enter valid calendar days for the selected month, with From Day no greater than To Day.",
-                "error",
-            );
-            return;
-        }
-        if (span > maxSpan) {
-            setFeedback(
-                feedback,
-                "The selected range contains " +
-                    span +
-                    " days, which exceeds the " +
-                    maxSpan +
-                    "-day period.",
-                "error",
-            );
-            return;
-        }
-
-        const existing = new Map(state.days.map((day) => [day.day, day.shift]));
-        state.period = period;
-        state.from = from;
-        state.to = to;
-        state.days = [];
-        for (let day = from; day <= to; day += 1) {
-            state.days.push({
-                day,
-                shift: existing.has(day) ? existing.get(day) : null,
-            });
-        }
-        state.editingDay = null;
-        render();
-        markUnsaved(
-            "Generated days are not saved yet. Select Save Schedule to write them to the database.",
-        );
-        setFeedback(
-            feedback,
-            state.days.length +
-                " schedule " +
-                (state.days.length === 1 ? "day" : "days") +
-                " generated. Save to persist them.",
-            "info",
-        );
     }
 
     function updateShift(dayNumber, shift) {
-        const day = state.days.find((item) => item.day === dayNumber);
+        const day = state.days.find((d) => d.day === dayNumber);
         if (!day) return;
         day.shift = shift;
+        day.start_time =
+            shift && shift !== "dayoff"
+                ? shiftTypes[shift]?.start_time || null
+                : null;
+        day.end_time =
+            shift && shift !== "dayoff"
+                ? shiftTypes[shift]?.end_time || null
+                : null;
         state.editingDay = null;
         render();
         markUnsaved();
@@ -603,167 +610,111 @@
         loadInitialState();
         render();
 
-        startDateInput.addEventListener("change", () => {
-            if (
-                startDateInput.value &&
-                startDateInput.value !== state.startDate
-            ) {
-                loadScheduleForDate(startDateInput.value);
+        $("#prev-month")?.addEventListener("click", () => shiftMonth(-1));
+        $("#next-month")?.addEventListener("click", () => shiftMonth(1));
+        $("#today-month")?.addEventListener("click", () => {
+            const now = new Date();
+            const firstOfCurrent = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+            loadScheduleForDate(firstOfCurrent);
+        });
+
+        monthPicker?.addEventListener("change", () => {
+            if (monthPicker.value) {
+                loadScheduleForDate(monthPicker.value + "-01");
             }
         });
 
-        periodInputs.forEach((input) => {
-            input.addEventListener("change", () => {
-                if (!input.checked || state.loading) return;
-                state.period = input.value;
-                const maxSpan =
-                    input.value === "custom" ? 31 : Number(input.value);
-                state.to = Math.min(
-                    daysInMonth(state.startDate),
-                    state.from + maxSpan - 1,
-                );
-                $("#to-day").value = String(state.to);
+        root.querySelectorAll("[data-view]").forEach((tab) => {
+            tab.addEventListener("click", () => {
+                state.view = tab.dataset.view;
+                render();
             });
         });
 
-        $("#generate-days").addEventListener("click", generateDays);
-        root.querySelectorAll("[data-shift]").forEach((button) => {
-            button.addEventListener("click", () => {
-                if (state.loading) return;
-                state.selectedShift = button.dataset.shift;
-                root.querySelectorAll("[data-shift]").forEach((item) =>
-                    item.setAttribute("aria-pressed", String(item === button)),
-                );
-                setFeedback(
-                    assignmentFeedback,
-                    shiftTypes[state.selectedShift].label +
-                        " selected. Click each day you want to assign.",
-                    "info",
-                );
-            });
+        shiftSearchInput?.addEventListener("input", () => {
+            state.shiftQuery = shiftSearchInput.value;
+            renderShiftButtons();
         });
 
-        dayCards.addEventListener("click", (event) => {
+        shiftButtonsContainer?.addEventListener("click", (event) => {
             if (state.loading) return;
-            const button = event.target.closest("button[data-day]");
-            if (!button || !dayCards.contains(button)) return;
-            const day = state.days.find(
-                (item) => item.day === Number(button.dataset.day),
-            );
-            if (!day) return;
-            const chosen = state.selectedShift;
-            const next = day.shift === chosen ? null : chosen;
-            updateShift(day.day, next);
+            const btn = event.target.closest("button[data-shift]");
+            if (!btn) return;
+            state.selectedShift = btn.dataset.shift;
+            shiftButtonsContainer
+                .querySelectorAll("button[data-shift]")
+                .forEach((item) => {
+                    item.setAttribute("aria-pressed", String(item === btn));
+                });
             setFeedback(
-                assignmentFeedback,
+                `${shiftTypes[state.selectedShift].time} selected. Click any day on the calendar.`,
+                "info",
+            );
+        });
+
+        calendarGrid?.addEventListener("click", (event) => {
+            if (state.loading) return;
+            const cell = event.target.closest("button[data-day]");
+            if (!cell) return;
+            const dayNum = Number(cell.dataset.day);
+            const day = state.days.find((d) => d.day === dayNum);
+            if (!day) return;
+
+            const next =
+                day.shift === state.selectedShift ? null : state.selectedShift;
+            updateShift(dayNum, next);
+            setFeedback(
                 next
-                    ? "Day " +
-                          day.day +
-                          " assigned to " +
-                          shiftTypes[next].label +
-                          ". Click it again with that shift selected to clear it."
-                    : "Day " + day.day + " is now unassigned.",
+                    ? `Day ${dayNum} set to ${shiftTypes[next].time}.`
+                    : `Day ${dayNum} cleared.`,
                 "success",
             );
         });
 
-        scheduleRows.addEventListener("click", (event) => {
+        scheduleRows?.addEventListener("click", (event) => {
             if (state.loading) return;
-            const button = event.target.closest("button[data-action]");
-            if (!button || !scheduleRows.contains(button)) return;
-            const dayNumber = Number(button.dataset.day);
-            const day = state.days.find((item) => item.day === dayNumber);
-            if (!day) return;
+            const btn = event.target.closest("button[data-action]");
+            if (!btn) return;
+            const dayNum = Number(btn.dataset.day);
+            const action = btn.dataset.action;
 
-            if (button.dataset.action === "edit") {
-                state.editingDay = dayNumber;
+            if (action === "edit") {
+                state.editingDay = dayNum;
                 renderList();
-            } else if (button.dataset.action === "cancel-edit") {
+            } else if (action === "cancel-edit") {
                 state.editingDay = null;
                 renderList();
-            } else if (button.dataset.action === "save-edit") {
+            } else if (action === "save-edit") {
                 const select = scheduleRows.querySelector(
-                    'select[aria-label="Edit shift for Day ' + dayNumber + '"]',
+                    `select[aria-label="Edit shift for Day ${dayNum}"]`,
                 );
-                const shift = select && select.value ? select.value : null;
-                if (
-                    shift !== null &&
-                    !Object.prototype.hasOwnProperty.call(shiftTypes, shift)
-                )
-                    return;
-                updateShift(dayNumber, shift);
-                setFeedback(
-                    assignmentFeedback,
-                    "Day " + dayNumber + " updated.",
-                    "success",
-                );
-            } else if (button.dataset.action === "delete") {
-                updateShift(dayNumber, null);
-                setFeedback(
-                    assignmentFeedback,
-                    "Day " +
-                        dayNumber +
-                        " assignment deleted. The day remains in the schedule as None.",
-                    "success",
-                );
+                const val = select?.value || null;
+                updateShift(dayNum, val);
+                setFeedback(`Day ${dayNum} updated.`, "success");
+            } else if (action === "delete") {
+                updateShift(dayNum, null);
+                setFeedback(`Day ${dayNum} cleared.`, "success");
             }
         });
 
-        searchInput.addEventListener("input", () => {
+        searchInput?.addEventListener("input", () => {
             state.query = searchInput.value;
-            renderDayCards();
+            renderCalendar();
             renderList();
         });
-        $("#reset-search").addEventListener("click", () => {
-            searchInput.value = "";
-            state.query = "";
-            renderDayCards();
-            renderList();
-        });
-        $("#show-first-five").addEventListener("click", () => {
-            state.showAll = false;
-            renderList();
-        });
-        $("#show-all").addEventListener("click", () => {
-            state.showAll = true;
-            renderList();
-        });
-        $("#save-schedule").addEventListener("click", saveSchedule);
-        $("#reset-schedule").addEventListener("click", () => {
+
+        $("#save-schedule")?.addEventListener("click", saveSchedule);
+
+        $("#reset-schedule")?.addEventListener("click", () => {
             if (state.loading) return;
-            if (
-                !window.confirm(
-                    "Reset all assignments and generate 7 unassigned days?",
-                )
-            )
-                return;
-            state.period = "7";
-            state.from = 1;
-            state.to = 7;
-            state.startDate = startDateInput.value || state.startDate;
-            state.days = Array.from({ length: 7 }, (_, index) => ({
-                day: index + 1,
-                shift: null,
-            }));
-            state.selectedShift = "morning";
-            state.showAll = false;
-            state.editingDay = null;
-            state.query = "";
-            searchInput.value = "";
+            if (!window.confirm("Clear all shifts for this month?")) return;
+            state.days.forEach((d) => {
+                d.shift = null;
+                d.start_time = null;
+                d.end_time = null;
+            });
             render();
-            markUnsaved(
-                "Reset is not saved yet. Select Save Schedule to write it to the database.",
-            );
-            setFeedback(
-                feedback,
-                "Schedule reset to 7 unassigned days. Save to persist it.",
-                "info",
-            );
-            setFeedback(
-                assignmentFeedback,
-                "Choose a shift, then click a day card to assign it.",
-                "info",
-            );
+            markUnsaved("Month cleared. Click Save Schedule to persist.");
         });
     }
 

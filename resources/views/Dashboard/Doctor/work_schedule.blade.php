@@ -16,7 +16,6 @@
         $doctor = $doctor ?? auth('web')->user();
         $fullName = trim(($doctor->first_name ?? '') . ' ' . ($doctor->last_name ?? ''));
         $doctorName = ($doctor->name ?? '') !== '' ? trim($doctor->name) : ($fullName !== '' ? $fullName : 'Doctor');
-        $doctorInitial = mb_strtoupper(mb_substr($doctorName, 0, 1));
         $doctorImage = !empty($doctor?->image)
             ? asset('storage/' . ltrim(str_replace('/storage/', '', $doctor->image), '/'))
             : asset('assets/images/top-doctor2.jpg');
@@ -24,8 +23,8 @@
 
     <div
         class="cp-schedule-dashboard"
-        data-load-url="{{ route('doctor_schedules.data') }}"
-        data-save-url="{{ route('doctor_schedules.store') }}"
+        data-load-url="{{ route('api.doctor_schedules.data') }}"
+        data-save-url="{{ route('api.doctor_schedules.store') }}"
     >
         <div class="container">
             <aside class="aside">
@@ -90,180 +89,96 @@
             </aside>
 
             <main class="cp-main">
-                <header class="header">
-                    <div class="search-box">
-                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                        <input type="search" placeholder="Search" aria-label="Search dashboard">
+                <!-- Top Calendar Header -->
+                <div class="header">
+                  <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" placeholder="Search" aria-label="Search dashboard" />
+                  </div>
+                  <div class="right-header">
+                    <div class="notification">
+                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
                     </div>
 
-                    <div class="right-header">
-                        <div class="notification">
-                            <i class="fa-solid fa-bell" aria-hidden="true"></i>
-                        </div>
-
-                        <div class="mode-icon">
-                            <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
-                        </div>
-
-                        <div class="profile">
-                          <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
-                          <div class="info-name">
-                            <h4>{{ $doctorName }}</h4>
-                            <span>Doctor</span>
-                          </div>
-                        </div>
+                    <div class="mode-icon">
+                        <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
                     </div>
-                </header>
+
+                    <div class="profile">
+                      <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
+                      <div class="info-name">
+                        <h4>{{ $doctorName }}</h4>
+                        <span>Doctor</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
                 <div class="cp-content">
-                    <section class="cp-heading" aria-labelledby="schedule-title">
-                        <div class="cp-heading__title">
-                            <span class="cp-heading__icon"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></span>
+                    <!-- Shift Selector, Search & Month Picker Bar -->
+                    <section class="cp-shift-bar" aria-label="Select work shift">
+                        <div class="cp-shift-bar__info">
                             <div>
-                                <h1 id="schedule-title">Doctor Working Schedule</h1>
-                                <p>Assign shifts to multiple days quickly and easily.</p>
+                                <strong>SELECT WORK SHIFT TO SET AVAILABILITY (24H / 15-MIN):</strong>
+                                <span>Scroll right-to-left or search a time below, then click any day on the calendar</span>
+                            </div>
+
+                            <label class="cp-shift-search" aria-label="Search shift time">
+                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                <input id="shift-search" type="search" placeholder="Search time (e.g. 08:00, 08:00-12:00, PM)...">
+                            </label>
+                        </div>
+
+                        <div class="cp-shift-bar__controls">
+                            <div class="cp-shifts" id="shift-buttons" role="group" aria-label="Shift types">
+                                <!-- Rendered dynamically by schedule.js -->
+                            </div>
+
+                            <div class="cp-month-picker-wrap">
+                                <label for="schedule-month-picker">Selected Month:</label>
+                                <input id="schedule-month-picker" type="month" value="{{ substr($startDate ?? now()->format('Y-m-d'), 0, 7) }}">
+                                <input id="schedule-start-date" type="hidden" value="{{ $startDate ?? now()->startOfMonth()->format('Y-m-d') }}">
                             </div>
                         </div>
                     </section>
 
-                    <p class="cp-storage-note">
-                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                        <span>Schedule days follow consecutive calendar dates. Save your changes to store them in the schedule database.</span>
-                    </p>
-
-                    <section class="cp-stats" aria-label="Schedule summary">
-                        <article class="cp-stat cp-stat--work">
-                            <span class="cp-stat__icon"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></span>
-                            <div>
-                                <p>Working Days</p>
-                                <strong id="working-count">0</strong>
-                            </div>
-                        </article>
-                        <article class="cp-stat cp-stat--off">
-                            <span class="cp-stat__icon"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
-                            <div>
-                                <p>Day Off</p>
-                                <strong id="dayoff-count">0</strong>
-                            </div>
-                        </article>
-                        <article class="cp-stat cp-stat--none">
-                            <span class="cp-stat__icon"><i class="fa-solid fa-user-group" aria-hidden="true"></i></span>
-                            <div>
-                                <p>Unassigned Days</p>
-                                <strong id="unassigned-count">0</strong>
-                            </div>
-                        </article>
-                    </section>
-
-                    <div class="cp-workspace">
-                        <section class="cp-panel" aria-labelledby="generate-title">
-                            <div class="cp-panel__heading">
-                                <span class="cp-step">STEP 1</span>
-                                <div>
-                                    <h2 id="generate-title">Generate Schedule Days</h2>
-                                    <p>Choose your schedule period and day range.</p>
-                                </div>
-                            </div>
-
-                            <fieldset class="cp-period-fieldset">
-                                <legend class="cp-period-legend">Schedule Period</legend>
-                                <div class="cp-period-options">
-                                    <label class="cp-radio"><input type="radio" name="schedule-period" value="7">7 Days</label>
-                                    <label class="cp-radio"><input type="radio" name="schedule-period" value="30">30 Days</label>
-                                    <label class="cp-radio"><input type="radio" name="schedule-period" value="custom">Custom</label>
-                                </div>
-                            </fieldset>
-
-                            <input id="schedule-start-date" type="hidden" value="{{ $startDate ?? '' }}">
-
-                            <div class="cp-range">
-                                <div class="cp-field">
-                                    <label for="from-day">From Day</label>
-                                    <input id="from-day" type="number" min="1" max="31" value="1" inputmode="numeric">
-                                </div>
-                                <div class="cp-field">
-                                    <label for="to-day">To Day</label>
-                                    <input id="to-day" type="number" min="1" max="31" value="7" inputmode="numeric">
-                                </div>
-                            </div>
-
-                            <button class="cp-button cp-button--primary cp-generate" id="generate-days" type="button">
-                                <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i>
-                                Generate Days
-                            </button>
-
-                            <div class="cp-feedback" id="schedule-feedback" data-kind="info" role="status" aria-live="polite">
-                                Select a period and generate days to get started.
-                            </div>
-                        </section>
-
-                        <section class="cp-panel" aria-labelledby="assign-title">
-                            <div class="cp-panel__heading">
-                                <span class="cp-step">STEP 2</span>
-                                <div>
-                                    <h2 id="assign-title">Assign Shift to Multiple Days</h2>
-                                    <p>Select a shift, then click any day to assign it. Click again to remove that same shift.</p>
-                                </div>
-                            </div>
-
-                            <div class="cp-shifts" role="group" aria-label="Shift types">
-                                <button class="cp-shift cp-shift--morning" type="button" data-shift="morning" aria-pressed="true">
-                                    <strong>Morning</strong>
-                                    <small>08:00 AM – 12:00 PM</small>
-                                </button>
-                                <button class="cp-shift cp-shift--afternoon" type="button" data-shift="afternoon" aria-pressed="false">
-                                    <strong>Afternoon</strong>
-                                    <small>01:00 PM – 05:00 PM</small>
-                                </button>
-                                <button class="cp-shift cp-shift--evening" type="button" data-shift="evening" aria-pressed="false">
-                                    <strong>Evening</strong>
-                                    <small>05:00 PM – 10:00 PM</small>
-                                </button>
-                                <button class="cp-shift cp-shift--fullday" type="button" data-shift="fullday" aria-pressed="false">
-                                    <strong>Full Day</strong>
-                                    <small>07:00 AM – 05:00 PM</small>
-                                </button>
-                                <button class="cp-shift cp-shift--night" type="button" data-shift="night" aria-pressed="false">
-                                    <strong>Night</strong>
-                                    <small>07:00 PM – 05:00 AM</small>
-                                </button>
-                                <button class="cp-shift cp-shift--dayoff" type="button" data-shift="dayoff" aria-pressed="false">
-                                    <strong>Day Off</strong>
-                                    <small>No working time</small>
-                                </button>
-                            </div>
-
-                            <div class="cp-days" id="day-cards" aria-label="Generated schedule days"></div>
-
-                            <div class="cp-feedback" id="assignment-feedback" data-kind="info" aria-live="polite">
-                                Choose a shift, then click a day card to assign it.
-                            </div>
-                        </section>
+                    <!-- Status Feedback Line -->
+                    <div class="cp-status-strip">
+                        <span id="save-status" class="cp-save-status" role="status" aria-live="polite">Loading schedule from database…</span>
+                        <span id="assignment-feedback" class="cp-assignment-feedback" aria-live="polite">Select a shift, then click any day card.</span>
                     </div>
 
-                    <section class="cp-panel cp-list-panel" aria-labelledby="list-title">
+                    <!-- MONTH VIEW: Calendar Grid -->
+                    <section id="month-view-panel" class="cp-calendar-panel" aria-label="Monthly calendar">
+                        <div class="cp-calendar-weekdays">
+                            <div>MON</div>
+                            <div>TUE</div>
+                            <div>WED</div>
+                            <div>THU</div>
+                            <div>FRI</div>
+                            <div>SAT</div>
+                            <div>SUN</div>
+                        </div>
+                        <div class="cp-calendar-grid" id="calendar-grid">
+                            <!-- Rendered by schedule.js -->
+                        </div>
+                    </section>
+
+                    <!-- LIST VIEW: Table -->
+                    <section id="list-view-panel" class="cp-panel cp-list-panel" hidden aria-labelledby="list-title">
                         <div class="cp-list-toolbar">
                             <div class="cp-list-toolbar__title">
                                 <i class="fa-solid fa-list" aria-hidden="true"></i>
                                 <h2 id="list-title">Schedule List</h2>
                             </div>
-                            <div class="cp-list-toolbar__actions">
-                                <span class="cp-count" id="visible-count">0 Days</span>
-                                <label class="cp-search" aria-label="Search days">
-                                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                                    <input id="schedule-search" type="search" placeholder="Search Day 1 or 1-7">
-                                </label>
-                                <button class="cp-button cp-button--quiet cp-toggle-view" id="reset-search" type="button">
-                                    Reset Search
-                                </button>
-                            </div>
+                            <span class="cp-count" id="visible-count">0 Days</span>
                         </div>
 
                         <div class="cp-table-wrap">
                             <table class="cp-table">
                                 <thead>
                                     <tr>
-                                        <th>Day</th>
+                                        <th>Date</th>
                                         <th>Shift</th>
                                         <th>Working Time</th>
                                         <th>Status</th>
@@ -273,35 +188,19 @@
                                 <tbody id="schedule-rows"></tbody>
                             </table>
                         </div>
-
-                        <div class="cp-list-footer">
-                            <small id="list-caption">Generate days to see your schedule.</small>
-                            <div class="cp-row-actions">
-                                <button class="cp-button cp-button--quiet cp-toggle-view" id="show-first-five" type="button">
-                                    Show First 5
-                                </button>
-                                <button class="cp-button cp-button--quiet cp-toggle-view" id="show-all" type="button">
-                                    Show All
-                                </button>
-                            </div>
-                        </div>
                     </section>
-
-                    <div class="cp-list-footer cp-save-footer">
-                        <small id="save-status" role="status" aria-live="polite">Loading schedule from database…</small>
-                        <div class="cp-row-actions">
-                            <button class="cp-button cp-button--quiet" id="reset-schedule" type="button">
-                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                                Reset
-                            </button>
-                            <button class="cp-button cp-button--primary" id="save-schedule" type="button">
-                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-                                Save Schedule
-                            </button>
-                        </div>
-                    </div>
                 </div>
             </main>
+        </div>
+        <div class="cp-cal-topbar__right">
+            <button type="button" class="cp-icon-btn" id="reset-schedule" title="Reset schedule">
+                <i class="fa-solid fa-rotate-left"></i>
+                Reset Schedule
+            </button>
+            <button type="button" class="cp-button cp-button--primary" id="save-schedule">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Save Schedule</span>
+            </button>
         </div>
 
         <script id="schedule-initial-state" type="application/json">@json($initialSchedule ?? [])</script>

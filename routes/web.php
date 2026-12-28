@@ -8,6 +8,7 @@ use App\Http\Controllers\Doctor\DoctorPatientController;
 use App\Http\Controllers\Doctor\DoctorPrescriptionController;
 use App\Http\Controllers\Doctor\DoctorReportController;
 use App\Http\Controllers\Doctor\DoctorScheduleController;
+use App\Http\Controllers\Pharmacy\PharmacyCatalogController;
 use App\Http\Controllers\Pharmacy\PharmacyDashboardController;
 use App\Http\Controllers\Pharmacy\PharmacyInventoryController;
 use App\Http\Controllers\Pharmacy\PharmacyPrescriptionController;
@@ -608,10 +609,22 @@ Route::middleware(['auth'])->group(function() {
 
         Route::get('/prescription_pharmacy', [PharmacyPrescriptionController::class, 'index'])->name('prescription_pharmacy');
         Route::post('/pharmacy/dispense/{recordId}', [PharmacyDashboardController::class, 'dispense'])->name('pharmacy.dispense');
+        Route::get('/dispensing_history', [PharmacyCatalogController::class, 'dispensingHistory'])->name('dispensing_history');
 
         Route::get('/inventory_pharmacy', [PharmacyInventoryController::class, 'index'])->name('inventory_pharmacy');
         Route::post('/inventory_pharmacy', [PharmacyInventoryController::class, 'store'])->name('inventory_pharmacy.store');
         Route::post('/inventory_pharmacy/{id}/restock', [PharmacyInventoryController::class, 'restock'])->name('inventory_pharmacy.restock');
         Route::delete('/inventory_pharmacy/{id}', [PharmacyInventoryController::class, 'destroy'])->name('inventory_pharmacy.destroy');
+
+        // Suppliers
+        Route::get('/suppliers_pharmacy', [PharmacyCatalogController::class, 'suppliers'])->name('suppliers_pharmacy');
+        Route::post('/suppliers_pharmacy', [PharmacyCatalogController::class, 'storeSupplier'])->name('suppliers_pharmacy.store');
+        Route::delete('/suppliers_pharmacy/{id}', [PharmacyCatalogController::class, 'destroySupplier'])->name('suppliers_pharmacy.destroy');
+
+        // Categories
+        Route::get('/categories_pharmacy', [PharmacyCatalogController::class, 'categories'])->name('categories_pharmacy');
+        Route::post('/categories_pharmacy', [PharmacyCatalogController::class, 'storeCategory'])->name('categories_pharmacy.store');
+        Route::delete('/categories_pharmacy/{id}', [PharmacyCatalogController::class, 'destroyCategory'])->name('categories_pharmacy.destroy');
+
     });
 });

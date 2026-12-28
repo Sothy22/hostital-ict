@@ -30,8 +30,9 @@ class DoctorScheduleController extends Controller
             'start_date' => ['sometimes', 'date_format:Y-m-d'],
         ]);
 
-        $startDate = $validated['start_date']
-            ?? now()->format('Y-m-d');
+        $startDate = isset($validated['start_date'])
+            ? Carbon::createFromFormat('Y-m-d', $validated['start_date'])->startOfMonth()->format('Y-m-d')
+            : now()->startOfMonth()->format('Y-m-d');
 
         return view('Dashboard.Doctor.work_schedule', [
             'doctor' => $doctor,
@@ -46,10 +47,16 @@ class DoctorScheduleController extends Controller
             'start_date' => ['required', 'date_format:Y-m-d'],
         ]);
 
+        $startDate = Carbon::createFromFormat('Y-m-d', $validated['start_date'])
+            ->startOfMonth()
+            ->format('Y-m-d');
+
+        $doctor = $this->authenticatedDoctor($request);
+
         return response()->json([
             'schedule' => $this->scheduleStateFor(
-                $request->user('web')->getKey(),
-                $validated['start_date']
+                $doctor->getKey(),
+                $startDate
             ),
         ]);
     }
@@ -57,9 +64,10 @@ class DoctorScheduleController extends Controller
     public function store(StoreDoctorWorkScheduleRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $doctorId = $request->user('web')->getKey();
+        $doctorId = $this->authenticatedDoctor($request)->getKey();
         $startDate = Carbon::createFromFormat('Y-m-d', $validated['start_date'])
             ->startOfMonth();
+        $periodStartDate = $startDate->format('Y-m-d');
         $planUpdatedAt = now();
         $workDates = [];
 
@@ -68,9 +76,22 @@ class DoctorScheduleController extends Controller
             $workDate = $startDate->copy()->addDays($dayNumber - 1);
             $workDateValue = $workDate->format('Y-m-d');
             $shift = $dayData['shift'];
-            [$startTime, $endTime, $endsNextDay] = $shift === null
-                ? [null, null, false]
-                : self::SHIFT_TIMES[$shift];
+
+            if ($shift === null || $shift === 'dayoff') {
+                $startTime = null;
+                $endTime = null;
+                $endsNextDay = false;
+            } elseif (!empty($dayData['start_time']) && !empty($dayData['end_time'])) {
+                $startTime = $dayData['start_time'];
+                $endTime = $dayData['end_time'];
+                $endsNextDay = $endTime <= $startTime;
+            } elseif (isset(self::SHIFT_TIMES[$shift])) {
+                [$startTime, $endTime, $endsNextDay] = self::SHIFT_TIMES[$shift];
+            } else {
+                $startTime = null;
+                $endTime = null;
+                $endsNextDay = false;
+            }
 
             $workDates[] = $workDateValue;
             DoctorSchedule::updateOrCreate(
@@ -81,7 +102,7 @@ class DoctorScheduleController extends Controller
                 [
                     'schedule_type' => 'special_date',
                     'day_of_week' => $workDate->dayOfWeekIso,
-                    'period_start_date' => $validated['start_date'],
+                    'period_start_date' => $periodStartDate,
                     'schedule_period' => $validated['period'],
                     'from_day' => (int) $validated['from'],
                     'to_day' => (int) $validated['to'],
@@ -102,13 +123,13 @@ class DoctorScheduleController extends Controller
 
         DoctorSchedule::where('doctor_id', $doctorId)
             ->where('schedule_type', 'special_date')
-            ->where('period_start_date', $validated['start_date'])
+            ->where('period_start_date', $periodStartDate)
             ->whereNotIn('work_date', $workDates)
             ->delete();
 
         return response()->json([
             'message' => 'Schedule saved to the database.',
-            'schedule' => $this->scheduleStateFor($doctorId, $validated['start_date']),
+            'schedule' => $this->scheduleStateFor($doctorId, $periodStartDate),
         ]);
     }
 
@@ -136,37 +157,50 @@ class DoctorScheduleController extends Controller
 
     private function scheduleStateFor($doctorId, string $startDate): array
     {
+        $rangeStart = Carbon::createFromFormat('Y-m-d', $startDate)->startOfMonth();
+        $periodStartDate = $rangeStart->format('Y-m-d');
+
         $records = DoctorSchedule::where('doctor_id', $doctorId)
             ->where('schedule_type', 'special_date')
-            ->where('period_start_date', $startDate)
+            ->where('period_start_date', $periodStartDate)
             ->orderBy('day_number')
             ->get();
 
         if ($records->isEmpty()) {
-            $rangeStart = Carbon::createFromFormat('Y-m-d', $startDate);
-            $from = (int) $rangeStart->day;
-
             return [
-                'start_date' => $startDate,
-                'period' => '7',
-                'from' => $from,
-                'to' => min((int) $rangeStart->daysInMonth, $from + 6),
+                'start_date' => $periodStartDate,
+                'period' => 'custom',
+                'from' => 1,
+                'to' => (int) $rangeStart->daysInMonth,
                 'days' => [],
             ];
         }
 
         $first = $records->first();
         return [
-            'start_date' => $startDate,
+            'start_date' => $periodStartDate,
             'period' => in_array($first->schedule_period, ['7', '30', 'custom'], true)
                 ? $first->schedule_period
-                : '7',
+                : 'custom',
             'from' => (int) ($first->from_day ?? 1),
-            'to' => (int) ($first->to_day ?? 7),
+            'to' => (int) ($first->to_day ?? $rangeStart->daysInMonth),
             'days' => $records->map(static fn (DoctorSchedule $schedule): array => [
                 'day' => (int) $schedule->day_number,
                 'shift' => $schedule->shift_type ?: null,
+                'start_time' => $schedule->start_time ? substr($schedule->start_time, 0, 5) : null,
+                'end_time' => $schedule->end_time ? substr($schedule->end_time, 0, 5) : null,
             ])->values()->all(),
         ];
+    }
+
+    private function authenticatedDoctor(Request $request): User
+    {
+        $doctor = $request->user('web') ?? $request->user();
+
+        if (!$doctor instanceof User || !$doctor->isDoctor()) {
+            abort(403, 'You do not have permission to manage doctor schedules.');
+        }
+
+        return $doctor;
     }
 }

@@ -22,16 +22,38 @@ class PharmacyPrescriptionController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        // Build stock lookup map from medications collection
+        // Build stock lookup map matching name, generic_name, and strength
         $allMedications = Medicine::all();
-        $stockMap = $allMedications->mapWithKeys(function ($med) {
-            return [
-                strtolower(trim((string) $med->name)) => [
-                    'stock' => (int) ($med->stock_quantity ?? 0),
-                    'reorder' => (int) ($med->reorder_level ?? 20),
-                ],
+        $stockMap = [];
+
+        foreach ($allMedications as $med) {
+            $info = [
+                'stock' => (int) ($med->stock_quantity ?? 0),
+                'reorder' => (int) ($med->reorder_level ?? 20),
             ];
-        });
+
+            $nameKey = strtolower(trim((string) $med->name));
+            $genericKey = strtolower(trim((string) $med->generic_name));
+            $strength = strtolower(trim((string) $med->strength));
+
+            if ($nameKey !== '') {
+                $stockMap[$nameKey] = $info;
+                if ($strength !== '') {
+                    $stockMap["{$nameKey} {$strength}"] = $info;
+                }
+            }
+
+            if ($genericKey !== '') {
+                $stockMap[$genericKey] = $info;
+                $firstWord = explode(' ', $genericKey)[0];
+                if ($firstWord !== '') {
+                    $stockMap[$firstWord] = $info;
+                }
+                if ($strength !== '') {
+                    $stockMap["{$genericKey} {$strength}"] = $info;
+                }
+            }
+        }
 
         // KPI Counts
         $allCount = $allRecords->count();

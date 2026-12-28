@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\RolePermissionController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Doctor\DoctorScheduleController;
 use App\Http\Controllers\Test\AppointmentController;
 use App\Http\Controllers\Test\DepartmentController;
 use App\Http\Controllers\Test\EmergencyContactController;
@@ -16,6 +17,13 @@ use App\Http\Controllers\Test\PatientController;
 use App\Http\Controllers\Test\PrescriptionController;
 use App\Http\Controllers\Test\VitalSignController;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth:sanctum'])->prefix('doctor/work-schedules')->group(function () {
+    Route::get('/data', [DoctorScheduleController::class, 'data'])
+        ->name('api.doctor_schedules.data');
+    Route::put('/', [DoctorScheduleController::class, 'store'])
+        ->name('api.doctor_schedules.store');
+});
 
 // Route::post('/login', [AuthController::class, 'apiLogin'])->name('api.login');
 // Route::post('/logout', [AuthController::class, 'apiLogout'])

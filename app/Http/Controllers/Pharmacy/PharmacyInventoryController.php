@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Pharmacy;
 
 use App\Http\Controllers\Controller;
 use App\Models\Medicine;
+use App\Models\MedicineCategory;
+use App\Models\Supplier;
 use Illuminate\Http\Request;
 
 class PharmacyInventoryController extends Controller
@@ -13,8 +15,26 @@ class PharmacyInventoryController extends Controller
         $search = trim((string) $request->query('search', ''));
         $category = trim((string) $request->query('category', ''));
         $stockFilter = trim((string) $request->query('status', ''));
+        $supplierFilter = trim((string) $request->query('supplier', ''));
+        $supplierCategoryFilter = trim((string) $request->query('supplier_category', ''));
 
         $allmedicine = Medicine::orderBy('name')->get();
+        $suppliers = Supplier::orderBy('category')->orderBy('name')->get();
+
+        // Load categories directly from the Categories management page
+        $categories = MedicineCategory::orderBy('name')
+            ->pluck('name')
+            ->filter()
+            ->unique()
+            ->values();
+
+        // Load supplier categories from the Suppliers collection
+        $supplierCategories = $suppliers
+            ->pluck('category')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
 
         // KPI Counts
         $totalItems = $allmedicine->count();
@@ -22,12 +42,31 @@ class PharmacyInventoryController extends Controller
         $lowStockCount = $allmedicine->filter(fn ($m) => ($m->stock_quantity ?? 0) > 0 && ($m->stock_quantity ?? 0) <= ($m->reorder_level ?? 20))->count();
         $outOfStockCount = $allmedicine->filter(fn ($m) => ($m->stock_quantity ?? 0) <= 0)->count();
 
-        $categories = $allmedicine->pluck('category')->filter()->unique()->sort()->values();
+        // Allowed supplier names when filtering by supplier category
+        $allowedSupplierNames = null;
+        if ($supplierCategoryFilter !== '') {
+            $allowedSupplierNames = $suppliers
+                ->where('category', $supplierCategoryFilter)
+                ->pluck('name')
+                ->map(fn ($n) => strtolower(trim((string) $n)))
+                ->all();
+        }
 
         // Apply filters
-        $medications = $allmedicine->filter(function ($med) use ($search, $category, $stockFilter) {
+        $medications = $allmedicine->filter(function ($med) use (
+            $search,
+            $category,
+            $stockFilter,
+            $supplierFilter,
+            $allowedSupplierNames
+        ) {
             if ($search !== '') {
-                $haystack = strtolower(($med->name ?? '') . ' ' . ($med->generic_name ?? '') . ' ' . ($med->batch_number ?? ''));
+                $haystack = strtolower(
+                    ($med->name ?? '') . ' ' .
+                    ($med->generic_name ?? '') . ' ' .
+                    ($med->batch_number ?? '') . ' ' .
+                    ($med->supplier_name ?? '')
+                );
                 if (!str_contains($haystack, strtolower($search))) {
                     return false;
                 }
@@ -35,6 +74,17 @@ class PharmacyInventoryController extends Controller
 
             if ($category !== '' && ($med->category ?? '') !== $category) {
                 return false;
+            }
+
+            if ($supplierFilter !== '' && strtolower(trim((string) ($med->supplier_name ?? ''))) !== strtolower(trim($supplierFilter))) {
+                return false;
+            }
+
+            if ($allowedSupplierNames !== null) {
+                $medSupplier = strtolower(trim((string) ($med->supplier_name ?? '')));
+                if (!in_array($medSupplier, $allowedSupplierNames, true)) {
+                    return false;
+                }
             }
 
             $qty = (int) ($med->stock_quantity ?? 0);
@@ -58,13 +108,17 @@ class PharmacyInventoryController extends Controller
         return view('dashboard.pharmacy.inventory_pharmacy', compact(
             'medications',
             'categories',
+            'suppliers',
+            'supplierCategories',
             'totalItems',
             'inStockCount',
             'lowStockCount',
             'outOfStockCount',
             'search',
             'category',
-            'stockFilter'
+            'stockFilter',
+            'supplierFilter',
+            'supplierCategoryFilter'
         ));
     }
 
@@ -97,23 +151,27 @@ class PharmacyInventoryController extends Controller
             'add_quantity' => 'required|integer|min:1',
             'batch_number' => 'nullable|string|max:60',
             'expiry_date' => 'nullable|date',
+            'supplier_name' => 'nullable|string|max:120',
         ]);
 
-        $allmedicine = Medicine::findOrFail($id);
-        $allmedicine->stock_quantity = ((int) $allmedicine->stock_quantity) + ((int) $validated['add_quantity']);
+        $medicine = Medicine::findOrFail($id);
+        $medicine->stock_quantity = ((int) $medicine->stock_quantity) + ((int) $validated['add_quantity']);
 
         if (!empty($validated['batch_number'])) {
-            $allmedicine->batch_number = $validated['batch_number'];
+            $medicine->batch_number = $validated['batch_number'];
         }
         if (!empty($validated['expiry_date'])) {
-            $allmedicine->expiry_date = $validated['expiry_date'];
+            $medicine->expiry_date = $validated['expiry_date'];
+        }
+        if (!empty($validated['supplier_name'])) {
+            $medicine->supplier_name = $validated['supplier_name'];
         }
 
-        $allmedicine->save();
+        $medicine->save();
 
         return redirect()
             ->route('inventory_pharmacy')
-            ->with('success', "Restocked {$allmedicine->name} (+{$validated['add_quantity']} units).");
+            ->with('success', "Restocked {$medicine->name} (+{$validated['add_quantity']} units).");
     }
 
     public function destroy(string $id)
