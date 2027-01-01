@@ -192,13 +192,14 @@
     }
 
     .hero-section {
-        margin-inline: 5%;
+        /* margin-inline: 5%;
         display: flex;
-        flex-direction: column;
+        flex-direction: column; */
+        display: none;
     }
 
     .hero {
-        display: none;
+        margin-top: 25px;
     }
 
     .hero-section .hero-content p {

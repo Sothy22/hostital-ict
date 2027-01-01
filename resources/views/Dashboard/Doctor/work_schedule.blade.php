@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ asset('assets/style/doctor/main_doctor.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/style/dashboard/aside.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/style/dashboard/theme_dashboard.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/style/dashboard/doctor_schedules.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/style/doctor/doctor_schedules.css') }}">
 </head>
 <body class="admin-dashboard doctor-dashboard doctor-work-schedule">
     @php
@@ -89,29 +89,32 @@
             </aside>
 
             <main class="cp-main">
-                <!-- Top Calendar Header -->
+                <!-- Header -->
                 <div class="header">
-                  <div class="search-box">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" placeholder="Search" aria-label="Search dashboard" />
-                  </div>
-                  <div class="right-header">
-                    <div class="notification">
-                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-controls="adminSidebar">
+                        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                    </button>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="search" placeholder="Search" aria-label="Search dashboard" />
                     </div>
+                    <div class="right-header">
+                        <div class="notification">
+                            <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                        </div>
 
-                    <div class="mode-icon">
-                        <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
-                    </div>
+                        <div class="mode-icon">
+                            <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
+                        </div>
 
-                    <div class="profile">
-                      <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
-                      <div class="info-name">
-                        <h4>{{ $doctorName }}</h4>
-                        <span>Doctor</span>
-                      </div>
+                        <div class="profile">
+                            <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
+                            <div class="info-name">
+                                <h4>{{ $doctorName }}</h4>
+                                <span>Doctor</span>
+                            </div>
+                        </div>
                     </div>
-                  </div>
                 </div>
 
                 <div class="cp-content">
@@ -206,6 +209,8 @@
         <script id="schedule-initial-state" type="application/json">@json($initialSchedule ?? [])</script>
     </div>
 
+    <script src="{{ asset('assets/script/dark_mode.js') }}" type="module"></script>
     <script src="{{ asset('assets/script/doctor/schedule.js') }}"></script>
+    <script src="{{ asset('assets/script/menu_dashboard.js') }}"></script>
 </body>
 </html>

@@ -1304,14 +1304,19 @@
     }
 
     .admin-dashboard .search-box {
-        width: 32px;
-        max-width: 20px;
-        margin-left: auto;
+        max-width: 320px;
     }
 
     .admin-dashboard .search-box input {
         width: 0;
         opacity: 0;
+    }
+
+    .admin-dashboard .search-box i {
+        flex: 0 0 auto;
+        color: #94a3b8;
+        left: 0;
+        padding-left: 10px;
     }
 
     .admin-dashboard .header-add-staff {

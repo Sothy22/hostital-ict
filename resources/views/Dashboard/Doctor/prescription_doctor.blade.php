@@ -94,29 +94,34 @@
 
       <!-- Main Content -->
       <main class="main">
-        <div class="header">
-          <div class="search-box">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" placeholder="Search" aria-label="Search dashboard" />
-          </div>
-          <div class="right-header">
-            <div class="notification">
-                <i class="fa-solid fa-bell" aria-hidden="true"></i>
-            </div>
+            <div class="header">
+                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-controls="adminSidebar">
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                </button>
 
-            <div class="mode-icon">
-                <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
-            </div>
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" placeholder="Search" aria-label="Search dashboard" />
+                </div>
 
-            <div class="profile">
-              <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
-              <div class="info-name">
-                <h4>{{ $doctorName }}</h4>
-                <span>Doctor</span>
-              </div>
+                <div class="right-header">
+                    <div class="notification">
+                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                    </div>
+
+                    <div class="mode-icon">
+                        <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
+                    </div>
+
+                    <div class="profile">
+                        <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
+                        <div class="info-name">
+                            <h4>{{ $doctorName }}</h4>
+                            <span>Doctor</span>
+                        </div>
+                    </div>
+                </div>
             </div>
-          </div>
-        </div>
 
         @if (session('success'))
           <div class="doctor-appointment-message doctor-appointment-message--success" role="status">

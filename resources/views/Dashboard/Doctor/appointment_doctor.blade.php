@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     <title>Doctor Appointments | CarePlus</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-    <link rel="stylesheet" href="{{ asset('assets/style/doctor/main_doctor.css') }}" />
+    {{-- <link rel="stylesheet" href="{{ asset('assets/style/doctor/main_doctor.css') }}" /> --}}
     <link rel="stylesheet" href="{{ asset('assets/style/dashboard/aside.css') }}" />
     <link rel="stylesheet" href="{{ asset('assets/style/dashboard/theme_dashboard.css') }}" />
     <link rel="stylesheet" href="{{ asset('assets/style/doctor/doctor_appointments.css') }}" />
@@ -126,30 +126,30 @@
       </aside>
 
       <main class="main doctor-appointments-main">
-        <header class="header">
-          <div class="search-box">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" placeholder="Search" aria-label="Search dashboard" />
-          </div>
-
-          <div class="right-header">
-            <div class="notification">
-                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+        <div class="header">
+            <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-controls="adminSidebar">
+                <i class="fa-solid fa-bars" aria-hidden="true"></i>
+            </button>
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" placeholder="Search" aria-label="Search dashboard" />
             </div>
-
-            <div class="mode-icon">
-                <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
+            <div class="right-header">
+                <div class="notification">
+                    <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                </div>
+                <div class="mode-icon">
+                    <i id="theme-toggle" class="fa-regular fa-moon" aria-hidden="true"></i>
+                </div>
+                <div class="profile">
+                    <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
+                    <div class="info-name">
+                        <h4>{{ $doctorName }}</h4>
+                        <span>Doctor</span>
+                    </div>
+                </div>
             </div>
-
-            <div class="profile">
-              <span class="profile-initial">{{ strtoupper(substr($doctorName, 0, 1)) }}</span>
-              <div class="info-name">
-                <h4>{{ $doctorName }}</h4>
-                <span>Doctor</span>
-              </div>
-            </div>
-          </div>
-        </header>
+        </div>
 
         <section class="doctor-appointments-content">
           @if (session('success'))

@@ -1,22 +1,30 @@
 .simple-report {
     padding: 24px;
+    box-sizing: border-box;
 }
+
+/* Header */
 .simple-report__header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
     margin-bottom: 22px;
 }
+
 .simple-report__header h1 {
     margin: 0;
     font-size: 1.65rem;
     color: #111827;
 }
+
 .simple-report__header p {
     margin: 4px 0 0;
     color: #6b7280;
     font-size: 0.92rem;
 }
+
 .simple-report__month-select {
     display: inline-flex;
     align-items: center;
@@ -26,7 +34,9 @@
     border-radius: 10px;
     padding: 8px 14px;
     color: #374151;
+    box-sizing: border-box;
 }
+
 .simple-report__month-select select {
     border: none;
     background: transparent;
@@ -40,16 +50,20 @@
 /* 3 KPI Cards */
 .simple-report__kpis {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
     margin-bottom: 22px;
 }
+
 .simple-kpi-card {
     background: #ffffff;
     border: 1px solid #e5e7eb;
     border-radius: 12px;
     padding: 20px 22px;
+    min-width: 0;
+    box-sizing: border-box;
 }
+
 .simple-kpi-card__top {
     display: flex;
     align-items: center;
@@ -59,10 +73,13 @@
     font-size: 0.95rem;
     margin-bottom: 10px;
 }
+
 .simple-kpi-card__top i {
     color: #2563eb;
     font-size: 1.05rem;
+    flex-shrink: 0;
 }
+
 .simple-kpi-card strong {
     display: block;
     font-size: 1.9rem;
@@ -70,44 +87,57 @@
     line-height: 1.2;
     margin-bottom: 6px;
 }
+
 .simple-kpi-card span {
     font-size: 0.85rem;
     color: #6b7280;
 }
 
-/* Top Diagnoses Card */
+/* Top Diagnoses & Table Card */
 .simple-report__card {
     background: #ffffff;
     border: 1px solid #e5e7eb;
     border-radius: 12px;
     padding: 20px 24px;
     margin-bottom: 22px;
+    box-sizing: border-box;
 }
+
 .simple-report__card h2 {
     margin: 0 0 18px;
     font-size: 1.1rem;
     color: #111827;
 }
+
 .diag-row {
     margin-bottom: 16px;
 }
+
 .diag-row:last-child {
     margin-bottom: 0;
 }
+
 .diag-row__label {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
     font-size: 0.92rem;
     margin-bottom: 6px;
 }
+
 .diag-row__label span:first-child {
     font-weight: 600;
     color: #1f2937;
+    min-width: 0;
 }
+
 .diag-row__label span:last-child {
     color: #4b5563;
     font-weight: 500;
+    white-space: nowrap;
 }
+
 .diag-row__track {
     width: 100%;
     height: 8px;
@@ -115,6 +145,7 @@
     border-radius: 999px;
     overflow: hidden;
 }
+
 .diag-row__fill {
     height: 100%;
     background: #2563eb;
@@ -122,38 +153,104 @@
 }
 
 /* Recent Consultations Table */
+.simple-report__table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
 .simple-report__table {
     width: 100%;
+    min-width: 560px;
     border-collapse: collapse;
     font-size: 0.92rem;
 }
+
 .simple-report__table th {
     text-align: left;
     padding: 12px 14px;
     border-bottom: 1px solid #e5e7eb;
     color: #374151;
     font-weight: 600;
+    white-space: nowrap;
 }
+
 .simple-report__table td {
     padding: 14px;
     border-bottom: 1px solid #f3f4f6;
     color: #1f2937;
 }
+
 .simple-report__table tr:last-child td {
     border-bottom: none;
 }
+
 .lab-pill {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     padding: 3px 10px;
     border-radius: 999px;
     font-size: 0.78rem;
     font-weight: 600;
+    white-space: nowrap;
 }
+
 .lab-pill.is-completed {
     background: #dcfce7;
     color: #166534;
 }
+
 .lab-pill.is-pending {
     background: #fef3c7;
     color: #92400e;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+    .simple-report__kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .simple-report {
+        padding: 16px;
+    }
+
+    .simple-report__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .simple-report__header h1 {
+        font-size: 1.4rem;
+    }
+
+    .simple-report__month-select {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .simple-report__month-select select {
+        flex: 1;
+    }
+
+    .simple-report__kpis {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .simple-kpi-card {
+        padding: 16px 18px;
+    }
+
+    .simple-kpi-card strong {
+        font-size: 1.65rem;
+    }
+
+    .simple-report__card {
+        padding: 16px;
+    }
 }

@@ -1,3 +1,6 @@
+/* =========================================================
+   Variables & Root Container
+   ========================================================= */
 .cp-schedule-dashboard {
     --cp-blue: #0877ee;
     --cp-blue-dark: #0758b6;
@@ -12,6 +15,12 @@
     font-family: Inter, "Segoe UI", Arial, sans-serif;
 }
 
+.cp-schedule-dashboard *,
+.cp-schedule-dashboard *::before,
+.cp-schedule-dashboard *::after {
+    box-sizing: border-box;
+}
+
 .doctor-work-schedule {
     margin: 0;
 }
@@ -19,15 +28,7 @@
 .doctor-work-schedule .cp-schedule-dashboard > .container {
     display: block;
     min-height: 100vh;
-    padding-left: 220px;
-}
-
-.doctor-work-schedule .cp-schedule-dashboard > .container > .aside {
-    top: 0;
-    left: 0;
-    width: 220px;
-    height: 100vh;
-    min-height: 100vh;
+    padding-left: 220px; /* match your .aside width */
 }
 
 .doctor-work-schedule .cp-schedule-dashboard > .container > .cp-main {
@@ -35,36 +36,40 @@
     min-height: 100vh;
 }
 
-.cp-schedule-dashboard * {
-    box-sizing: border-box;
-}
-
 .cp-main {
     min-width: 0;
     padding: 0 20px 28px;
 }
 
-/* Top Calendar Bar */
+/* =========================================================
+   Top Calendar Bar
+   ========================================================= */
 .cp-cal-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    flex-wrap: wrap;
+    gap: 12px 14px;
     min-height: 68px;
     padding: 12px 0;
     border-bottom: 1px solid var(--cp-border);
-    flex-wrap: wrap;
 }
 
 .cp-cal-topbar__left,
 .cp-cal-topbar__right {
-    margin-bottom: 50px;
-    margin-left: auto;
-    padding: 0 20px;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 10px;
+}
+
+.cp-cal-topbar__left {
+    justify-content: flex-start;
+}
+
+.cp-cal-topbar__right {
+    justify-content: flex-end;
+    margin-left: auto;
 }
 
 .cp-cal-month-title {
@@ -72,7 +77,7 @@
     font-size: 22px;
     font-weight: 800;
     color: #0e254b;
-    min-width: 150px;
+    min-width: 140px;
 }
 
 .cp-cal-nav-group {
@@ -92,6 +97,7 @@
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .cp-nav-btn + .cp-nav-btn {
@@ -120,6 +126,7 @@
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .cp-view-tab.is-active {
@@ -142,6 +149,7 @@
 .cp-cal-search i {
     color: #8295b0;
     font-size: 12px;
+    flex-shrink: 0;
 }
 
 .cp-cal-search input {
@@ -150,23 +158,30 @@
     font: inherit;
     font-size: 12px;
     width: 175px;
+    min-width: 0;
     color: var(--cp-ink);
+    background: transparent;
 }
 
 .cp-icon-btn {
-    /* width: 36px; */
+    min-width: 36px;
     height: 36px;
+    padding: 0 10px;
     border-radius: 8px;
     border: 1px solid #d5e0f0;
     background: #fff;
     color: #4b6285;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .cp-icon-btn:hover {
     background: #f0f6ff;
 }
 
+/* Buttons */
 .cp-button {
     display: inline-flex;
     align-items: center;
@@ -180,6 +195,7 @@
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .cp-button--primary {
@@ -208,7 +224,9 @@
     padding-top: 16px;
 }
 
-/* Shift Selector Bar */
+/* =========================================================
+   Shift Selector Bar
+   ========================================================= */
 .cp-shift-bar {
     background: #fff;
     border: 1px solid var(--cp-border);
@@ -247,12 +265,14 @@
 .cp-shift-search i {
     color: #8295b0;
     font-size: 11px;
+    flex-shrink: 0;
 }
 
 .cp-shift-search input {
     border: 0;
     outline: 0;
     width: 225px;
+    min-width: 0;
     font: inherit;
     font-size: 12px;
     color: var(--cp-ink);
@@ -317,8 +337,8 @@
     font: inherit;
     white-space: nowrap;
     transition:
-        transform 0.12s,
-        box-shadow 0.12s;
+        transform 0.12s ease,
+        box-shadow 0.12s ease;
 }
 
 .cp-shift:hover {
@@ -380,12 +400,13 @@
     background: #fff;
 }
 
-/* Status strip */
+/* Status Strip */
 .cp-status-strip {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px 10px;
     margin: 10px 2px;
     font-size: 12px;
 }
@@ -394,6 +415,7 @@
     color: #31547e;
     font-weight: 600;
 }
+
 .cp-save-status[data-kind="success"] {
     color: #047857;
 }
@@ -403,11 +425,14 @@
 .cp-save-status[data-kind="error"] {
     color: #be123c;
 }
+
 .cp-assignment-feedback {
     color: var(--cp-muted);
 }
 
-/* Calendar Grid */
+/* =========================================================
+   Calendar Grid
+   ========================================================= */
 .cp-calendar-panel {
     background: #fff;
     border: 1px solid var(--cp-border);
@@ -443,6 +468,7 @@
     align-items: stretch;
     gap: 6px;
     min-height: 112px;
+    min-width: 0;
     padding: 8px;
     border: 0;
     border-right: 1px solid #edf2f9;
@@ -451,7 +477,7 @@
     text-align: left;
     font: inherit;
     cursor: pointer;
-    transition: background 0.12s;
+    transition: background 0.12s ease;
 }
 
 .cp-cal-cell:nth-child(7n) {
@@ -485,6 +511,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
 }
 
 .cp-cal-shift strong {
@@ -525,7 +552,9 @@
     color: var(--cp-blue);
 }
 
-/* List View Table */
+/* =========================================================
+   List View Table
+   ========================================================= */
 .cp-panel {
     background: #fff;
     border: 1px solid var(--cp-border);
@@ -537,6 +566,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-bottom: 12px;
 }
 
@@ -558,16 +589,20 @@
     color: #fff;
     font-size: 11px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .cp-table-wrap {
+    width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     border: 1px solid var(--cp-border);
     border-radius: 8px;
 }
 
 .cp-table {
     width: 100%;
+    min-width: 620px;
     border-collapse: collapse;
     font-size: 12px;
 }
@@ -626,35 +661,147 @@
     font-size: 11px;
 }
 
-/* Responsive */
+.cp-schedule-dashboard,
+.doctor-work-schedule .cp-schedule-dashboard > .container,
+.cp-main,
+.cp-content,
+.cp-shift-bar,
+.cp-calendar-panel {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+/* =========================================================
+   Responsive Breakpoints
+   ========================================================= */
 @media (max-width: 980px) {
+    .cp-cal-topbar__right {
+        margin-left: 0;
+    }
     .cp-shift-bar__controls {
         flex-wrap: wrap;
+    }
+    .cp-shifts {
+        flex: 1 1 100%;
     }
     .cp-month-picker-wrap {
         border-left: 0;
         padding-left: 0;
+        width: 100%;
+        justify-content: space-between;
     }
 }
 
 @media (max-width: 767.99px) {
     .doctor-work-schedule .cp-schedule-dashboard > .container {
+        margin-top: 50px;
         padding-left: 0;
     }
-    .doctor-work-schedule .cp-schedule-dashboard > .container > .aside {
-        left: -280px;
-        width: 280px;
+
+    .cp-main {
+        padding: 12px 12px 28px;
     }
-    .cp-shift-search input {
-        width: 170px;
+
+    /* Clean topbar spacing */
+    .cp-cal-topbar {
+        gap: 10px;
+        padding: 10px 0 12px;
     }
+
+    .cp-cal-topbar__left,
+    .cp-cal-topbar__right {
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0;
+    }
+
+    .cp-cal-month-title {
+        font-size: 18px;
+        min-width: auto;
+    }
+
+    /* Compact shift cards that scroll cleanly inside the bar */
+    .cp-shift-bar {
+        padding: 12px;
+    }
+
+    .cp-shifts {
+        flex-direction: row; /* normal left-to-right on mobile so it starts at the first shift */
+        padding-bottom: 6px;
+    }
+
+    .cp-shift {
+        min-width: 136px;
+        padding: 8px 10px;
+    }
+
+    .cp-shift-search,
+    .cp-shift-search input,
+    .cp-cal-search,
+    .cp-cal-search input {
+        width: 100%;
+    }
+
+    /* Turn calendar grid into clean stacked cards on mobile */
+    .cp-calendar-panel {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        overflow: visible;
+    }
+
     .cp-calendar-weekdays {
         display: none;
     }
+
     .cp-calendar-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
     }
+
     .cp-cal-cell--empty {
         display: none;
+    }
+
+    .cp-cal-cell {
+        min-height: 82px;
+        padding: 10px;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .cp-cal-cell:nth-child(7n),
+    .cp-cal-cell:nth-child(2n) {
+        border-right: 1px solid var(--cp-border);
+    }
+
+    .cp-cal-cell__num {
+        align-self: flex-start;
+        min-width: 28px;
+        height: 28px;
+        font-size: 12px;
+    }
+
+    .cp-cal-shift,
+    .cp-cal-add {
+        width: 100%;
+        padding: 7px 6px;
+        font-size: 10.5px;
+    }
+
+    .cp-panel {
+        padding: 12px;
+    }
+}
+
+@media (max-width: 440px) {
+    .cp-calendar-grid {
+        grid-template-columns: 1fr;
+    }
+    .cp-cal-cell {
+        border-right: 0;
+        min-height: 88px;
     }
 }

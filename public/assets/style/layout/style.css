@@ -46,7 +46,7 @@ main {
 /* --- SECTION 1: HERO SECTION (NON-VIDEO) --- */
 
 .hero-section {
-    display: none; /* Keep original behavior */
+    display: none;
     height: 300px;
     margin-inline: 15%;
     justify-content: space-between;

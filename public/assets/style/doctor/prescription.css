@@ -1,9 +1,11 @@
+/* Summary Cards Grid */
 .rx-summary-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 20px;
 }
+
 .rx-summary-card {
     background: #ffffff;
     border: 1px solid #e5e7eb;
@@ -12,54 +14,73 @@
     display: flex;
     align-items: center;
     gap: 14px;
+    min-width: 0;
+    box-sizing: border-box;
 }
+
 .rx-summary-icon {
     width: 44px;
     height: 44px;
+    flex-shrink: 0;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.15rem;
 }
+
 .rx-summary-icon.is-blue {
     background: #eff6ff;
     color: #2563eb;
 }
+
 .rx-summary-icon.is-green {
     background: #ecfdf5;
     color: #059669;
 }
+
 .rx-summary-icon.is-amber {
     background: #fffbeb;
     color: #d97706;
 }
+
 .rx-summary-card p {
     margin: 0;
     font-size: 0.85rem;
     color: #6b7280;
-}
-.rx-summary-card strong {
-    font-size: 1.4rem;
-    color: #111827;
+    line-height: 1.3;
 }
 
+.rx-summary-card strong {
+    display: block;
+    font-size: 1.4rem;
+    color: #111827;
+    line-height: 1.2;
+    margin-top: 2px;
+}
+
+/* Badges */
 .rx-badge {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     padding: 3px 10px;
     border-radius: 999px;
     font-size: 0.78rem;
     font-weight: 600;
+    white-space: nowrap;
 }
+
 .rx-badge.is-active {
     background: #dcfce7;
     color: #166534;
 }
+
 .rx-badge.is-completed {
     background: #f3f4f6;
     color: #4b5563;
 }
 
+/* Modal */
 .rx-modal:not([hidden]) {
     position: fixed;
     inset: 0;
@@ -67,50 +88,66 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 16px;
 }
+
 .rx-modal__backdrop {
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.45);
 }
+
 .rx-modal__dialog {
     position: relative;
     z-index: 1;
     background: #ffffff;
     width: 100%;
     max-width: 600px;
-    max-height: 90vh;
+    max-height: 90dvh;
     overflow-y: auto;
     border-radius: 14px;
     padding: 24px;
+    box-sizing: border-box;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
 }
+
 .rx-modal__header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 12px;
     border-bottom: 1px solid #e5e7eb;
     padding-bottom: 12px;
     margin-bottom: 16px;
 }
+
 .rx-modal__header span {
     font-size: 0.8rem;
     font-weight: 600;
     color: #2563eb;
 }
+
 .rx-modal__header h2 {
     margin: 2px 0 0;
     font-size: 1.2rem;
     color: #111827;
 }
+
 .rx-modal__close {
     background: #f3f4f6;
     border: none;
     width: 34px;
     height: 34px;
+    flex-shrink: 0;
     border-radius: 8px;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rx-modal__close:hover {
+    background: #e5e7eb;
 }
 
 /* Print Prescription Slip Styles */
@@ -120,67 +157,148 @@
     padding: 18px;
     background: #f8fafc;
 }
+
 .rx-slip-top {
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
     border-bottom: 1px dashed #cbd5e1;
     padding-bottom: 12px;
     margin-bottom: 14px;
     font-size: 0.9rem;
 }
+
 .rx-symbol {
     font-size: 1.6rem;
     font-weight: 800;
     color: #2563eb;
     margin-bottom: 8px;
 }
+
+/* Form */
 .rx-form-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 14px;
 }
+
 .rx-form-group {
     display: flex;
     flex-direction: column;
     gap: 5px;
     margin-bottom: 12px;
 }
+
 .rx-form-group label {
     font-size: 0.85rem;
     font-weight: 600;
     color: #374151;
 }
+
 .rx-form-group input,
 .rx-form-group select {
+    width: 100%;
+    box-sizing: border-box;
     padding: 9px 12px;
     border: 1px solid #d1d5db;
     border-radius: 8px;
     font-size: 0.92rem;
+    background: #ffffff;
 }
+
+.rx-form-group input:focus,
+.rx-form-group select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Actions & Buttons */
 .rx-modal__actions {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 10px;
     margin-top: 16px;
     padding-top: 12px;
     border-top: 1px solid #e5e7eb;
 }
+
+.rx-btn-secondary,
+.rx-btn-primary {
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: background 0.15s ease;
+}
+
 .rx-btn-secondary {
     background: #f3f4f6;
     color: #374151;
-    border: none;
-    padding: 9px 16px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
 }
+
+.rx-btn-secondary:hover {
+    background: #e5e7eb;
+}
+
 .rx-btn-primary {
     background: #2563eb;
     color: #ffffff;
-    border: none;
-    padding: 9px 16px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
+}
+
+.rx-btn-primary:hover {
+    background: #1d4ed8;
+}
+
+/* Optional: Wrap your <table> in <div class="rx-table-wrap"> so it scrolls cleanly on mobile */
+.rx-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+    .rx-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .rx-summary-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .rx-summary-card {
+        padding: 14px 16px;
+    }
+
+    .rx-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .rx-modal__dialog {
+        padding: 18px;
+        border-radius: 12px;
+    }
+
+    .rx-slip-box {
+        padding: 14px;
+    }
+
+    .rx-modal__actions {
+        flex-direction: column-reverse;
+    }
+
+    .rx-modal__actions .rx-btn-primary,
+    .rx-modal__actions .rx-btn-secondary {
+        width: 100%;
+    }
 }
